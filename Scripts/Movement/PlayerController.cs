@@ -56,9 +56,9 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>Collision shape that is resized when crouching. Must hold a BoxShape3D.</summary>
 	[Export] public CollisionShape3D? Hull;
 
-	/// <summary>Climb speed along the ladder, and push-off speed when backing away on the floor. 200 u/s.</summary>
+	/// <summary>Climb speed along the ladder, and push-off speed when backing away on the floor. 100 u/s; Source: 200 u/s, slowed so the hands can keep up.</summary>
 	[ExportGroup("Ladder")]
-	[Export] public float ClimbSpeed = 5.08f;
+	[Export] public float ClimbSpeed = 2.54f;
 	/// <summary>Speed away from the ladder face when jumping off. 270 u/s.</summary>
 	[Export] public float LadderJumpSpeed = 6.86f;
 	/// <summary>How far ahead a ladder is looked for. 2 u.</summary>
@@ -130,6 +130,8 @@ public partial class PlayerController : CharacterBody3D
 
 	/// <summary>Face normal of the ladder being climbed, pointing toward the player.</summary>
 	private Vector3 _ladderNormal;
+	/// <summary>The ladder whose face was found last.</summary>
+	private Ladder? _ladder;
 	private readonly KinematicCollision3D _ladderHit = new();
 
 	/// <summary>A plant that has not lifted the feet above the edge after this long is given up.</summary>
@@ -162,6 +164,10 @@ public partial class PlayerController : CharacterBody3D
 
 	public bool IsCrouched { get; private set; }
 	public bool IsOnLadder { get; private set; }
+	/// <summary>The ladder being climbed, while <see cref="IsOnLadder"/>.</summary>
+	public Ladder? CurrentLadder => IsOnLadder ? _ladder : null;
+	/// <summary>Face normal of the ladder being climbed, pointing toward the player.</summary>
+	public Vector3 LadderNormal => _ladderNormal;
 	/// <summary>Planting the hands on an obstacle, before the push-off.</summary>
 	public bool IsVaulting { get; private set; }
 	/// <summary>Whether pressing jump now would vault: on the ground, facing a vaultable obstacle.</summary>
@@ -421,9 +427,10 @@ public partial class PlayerController : CharacterBody3D
 		for (int i = 0; i < _ladderHit.GetCollisionCount(); i++)
 		{
 			Vector3 n = _ladderHit.GetNormal(i);
-			if (_ladderHit.GetCollider(i) is Ladder && Mathf.Abs(n.Y) < MaxLadderNormalY)
+			if (_ladderHit.GetCollider(i) is Ladder ladder && Mathf.Abs(n.Y) < MaxLadderNormalY)
 			{
 				normal = n;
+				_ladder = ladder;
 				return true;
 			}
 		}

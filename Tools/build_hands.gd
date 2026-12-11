@@ -1,5 +1,5 @@
 # Builds the first-person hands asset, res://Scenes/Hands.tscn (docs/hands.md):
-# both hands and forearms from primitive meshes, jointed fingers, and the idle and vault animations.
+# both hands and forearms from primitive meshes, jointed fingers, and the idle, vault and climb animations.
 #
 # Run from the project folder after building the C# project:
 #   godot --headless --script res://Tools/build_hands.gd
@@ -84,6 +84,40 @@ const PLANT_ROT := Vector3(0, -16, 0)
 ## Knuckles from the wrist, the pivot of the push.
 const PUSH_PIVOT := 0.09
 
+## Hooked over a ladder rung (with GRIP_ROT): the first segments lie across its top,
+## the rest curl down its far side and back underneath; the thumb closes below it.
+const GRIP := {
+	"Index": [Vector2(-60, 4), -60, -35],
+	"Middle": [Vector2(-62, 0), -60, -36],
+	"Ring": [Vector2(-62, -3), -60, -36],
+	"Pinky": [Vector2(-64, -6), -58, -34],
+	"Thumb": [Vector3(-40, 30, -40), -25, -20],
+}
+
+## Ladder climbing, hand over hand. In one cycle the camera rises CLIMB_STRIDE and each hand moves
+## one stride up the ladder: the right hand first, the left half a cycle later, so one hand grabs
+## every half stride (every second rung at the usual 0.3 m spacing).
+## ViewmodelHands sets the time from the camera's height, so the hands keep pace with the climb.
+## Must match ViewmodelHands.ClimbStride.
+const CLIMB_STRIDE := 1.2
+## Share of a cycle a hand takes to reach up to its next rung; under 0.5, so both hands hold on in between.
+const CLIMB_REACH := 0.35
+## Camera height above the ladder frame's origin at time 0, when the right hand lets go of its rung.
+## A hand catches its next rung CLIMB_STRIDE * (1 - CLIMB_REACH) - CLIMB_EYE above the eye.
+## Must match ViewmodelHands.ClimbEyeHeight.
+const CLIMB_EYE := 0.45
+## Ladder frame (PlantFrame while climbing): x along the rungs, y up, -z into the ladder.
+## The origin is on the rung the right hand holds at time 0, the left hand's is half a stride up.
+## Hands this far either side of the frame's centre.
+const GRIP_X := 0.15
+## Gripping: fingers up and over the rung, back of the hand toward the player, turned a little inward.
+const GRIP_ROT := Vector3(65, 8, 0)
+## The rung's centre in hand space while gripping: in the crease below the knuckles, on the palm side.
+## The wrist ends up below the rung by the y of this turned by GRIP_ROT; must match ViewmodelHands.GripRise.
+const RUNG_IN_HAND := Vector3(0, -0.036, -0.078)
+## Distance from the camera to the rungs while climbing; only for the camera-space stand-in keys.
+const CLIMB_RUNG_DISTANCE := 0.455
+
 var hands: Node3D
 var _mats := {}
 
@@ -111,6 +145,7 @@ func _initialize() -> void:
 	library.add_animation("RESET", _reset_animation())
 	library.add_animation("idle", _idle_animation())
 	library.add_animation("vault", _vault_animation())
+	library.add_animation("climb", _climb_animation())
 	player.add_animation_library("", library)
 	player.autoplay = "idle"
 
@@ -426,3 +461,78 @@ func _vault_animation() -> Animation:
 
 	_weight_track(anim, [[0.0, 0.0], [PLANTED, 1.0], [PUSHED, 1.0], [RELEASED, 0.0], [0.55, 0.0]])
 	return anim
+
+
+func _climb_animation() -> Animation:
+	var anim := Animation.new()
+	anim.length = 1.0
+	anim.loop_mode = Animation.LOOP_LINEAR
+	var half := CLIMB_STRIDE * 0.5
+
+	for side in ["Right", "Left"]:
+		var s := 1.0 if side == "Right" else -1.0
+		var plant_keys: Array
+		var finger_keys: Array
+		if side == "Right":
+			plant_keys = _climb_reach(0.0, 0.0)
+			finger_keys = _climb_fingers(0.0)
+			plant_keys.append([1.0] + _grip(CLIMB_STRIDE))
+			finger_keys.append([1.0, GRIP])
+		else:
+			plant_keys = [[0.0] + _grip(half), [0.47] + _grip(half)] + _climb_reach(0.5, half)
+			finger_keys = [[0.0, GRIP], [0.47, GRIP]] + _climb_fingers(0.5)
+			plant_keys.append([1.0] + _grip(half + CLIMB_STRIDE))
+			finger_keys.append([1.0, GRIP])
+
+		# Camera space: the same, seen from a camera climbing at one stride per cycle. While
+		# PlantWeight is 1 these only show in the editor; in game the ladder frame takes over.
+		var hand_keys := []
+		for k in plant_keys:
+			var rise: float = CLIMB_EYE + k[0] * CLIMB_STRIDE
+			hand_keys.append([k[0], k[1] + Vector3(0, -rise, -CLIMB_RUNG_DISTANCE), k[2]])
+
+		_add_hand_tracks(anim, side, s, 0.0, hand_keys, finger_keys, plant_keys)
+
+	# The ladder frame jumps up a stride when the cycle wraps, so the hands' ladder keys must not
+	# blend from the last key back to the first.
+	for track in anim.get_track_count():
+		if str(anim.track_get_path(track)).begins_with("PlantFrame"):
+			anim.track_set_interpolation_loop_wrap(track, false)
+
+	_weight_track(anim, [[0.0, 1.0]])
+	return anim
+
+
+## Keys [time, position, rotation] in the ladder frame for one hand letting go of the rung at
+## height `rung` at time `start`, and reaching up to grip the one a stride above.
+func _climb_reach(start: float, rung: float) -> Array:
+	var above := rung + CLIMB_STRIDE
+	return [
+		[start] + _grip(rung),
+		# Letting go: the hand comes off the rung, back toward the body.
+		[start + CLIMB_REACH * 0.16] + _grip(rung, Vector3(0, 0.02, 0.05), Vector3(-15, 0, 0)),
+		# Swinging up, clear of the rungs.
+		[start + CLIMB_REACH * 0.52] + _grip(rung + CLIMB_STRIDE * 0.5, Vector3(0, -0.02, 0.12), Vector3(-25, 0, -10)),
+		# Over the rung above, then down onto it.
+		[start + CLIMB_REACH * 0.84] + _grip(above, Vector3(0, 0.04, 0.035), Vector3(-10, 0, 0)),
+		[start + CLIMB_REACH] + _grip(above),
+		[start + CLIMB_REACH * 1.12] + _grip(above),
+	]
+
+
+func _climb_fingers(start: float) -> Array:
+	return [
+		[start, GRIP],
+		[start + CLIMB_REACH * 0.16, OPEN],
+		[start + CLIMB_REACH * 0.8, OPEN],
+		[start + CLIMB_REACH, GRIP],
+		[start + CLIMB_REACH * 1.12, GRIP],
+	]
+
+
+## [position, rotation] of the right wrist gripping the rung at height `rung` in the ladder frame,
+## shifted by `offset` and turned by `turn` (degrees).
+func _grip(rung: float, offset := Vector3.ZERO, turn := Vector3.ZERO) -> Array:
+	var rot := GRIP_ROT + turn
+	var wrist := Vector3(GRIP_X, rung, 0) - Basis.from_euler(GRIP_ROT * (PI / 180.0)) * RUNG_IN_HAND
+	return [wrist + offset, rot]

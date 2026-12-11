@@ -13,7 +13,7 @@ namespace Movement.World;
 [GlobalClass]
 public partial class Ladder : StaticBody3D
 {
-	private const float RailWidth = 0.06f;
+	public const float RailWidth = 0.06f;
 	private const float RungThickness = 0.04f;
 
 	private float _height = 4f;
@@ -71,8 +71,27 @@ public partial class Ladder : StaticBody3D
 			Size = new Vector3(_width - 2f * RailWidth, RungThickness, RungThickness),
 			Material = material,
 		};
-		for (float y = _rungSpacing; y < _height - RungThickness; y += _rungSpacing)
+		foreach (float y in RungHeights())
 			AddPart(new MeshInstance3D { Mesh = rungMesh, Position = new Vector3(0f, y, 0f) });
+	}
+
+	/// <summary>Heights of the rungs' centres above the origin, bottom to top. The rungs lie in the box's middle plane.</summary>
+	public IEnumerable<float> RungHeights()
+	{
+		for (float y = _rungSpacing; y < _height - RungThickness; y += _rungSpacing)
+			yield return y;
+	}
+
+	/// <summary>Height of the top rung's centre above the origin; 0 if there are no rungs.</summary>
+	public float TopRungHeight
+	{
+		get
+		{
+			float top = 0f;
+			foreach (float y in RungHeights())
+				top = y;
+			return top;
+		}
 	}
 
 	private void AddPart(Node3D part)

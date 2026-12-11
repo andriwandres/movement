@@ -8,7 +8,7 @@ Any side face of the box can be climbed.
 ## Parameters
 | Name | Default | Source value |
 |---|---|---|
-| `ClimbSpeed` | 5.08 m/s | 200 u/s (`MAX_CLIMB_SPEED`) |
+| `ClimbSpeed` | 2.54 m/s | 200 u/s (`MAX_CLIMB_SPEED`); here 100 u/s, so the hands (docs/hands.md) climb at a believable pace |
 | `LadderJumpSpeed` | 6.86 m/s | 270 u/s |
 | `LadderReach` | 0.0508 m | 2 u (`LadderDistance()`) |
 | `LedgeLadderDrop` | 0.25 m | 10 u (not in Source) |
@@ -33,7 +33,7 @@ Any side face of the box can be climbed.
    - the sideways part (horizontal, along the face) is damped, unlike Source: the forward/back keys
      keep `LadderForwardDrift` of theirs (0: none), the strafe keys keep `LadderStrafeFactor` (half).
 
-   So forward while looking level climbs at 200 u/s; looking up climbs faster (up to ≈ 283 u/s at 45°);
+   So forward while looking level climbs at 100 u/s; looking up climbs faster (up to ≈ 141 u/s at 45°);
    looking far down while pressing forward descends. Backward climbs down.
    With the view turned off the ladder, forward still climbs straight up, only slower (× cos of the angle).
    In Source the sideways part is kept in full, so at 25° off-axis the player drifts off the side
@@ -42,22 +42,23 @@ Any side face of the box can be climbed.
    - *Jump:* velocity becomes `LadderJumpSpeed` straight away from the face.
    - *Top:* once the hull rises past the ladder, normal movement resumes with the climb speed
      still upward; holding forward carries the player onto the ledge behind the ladder.
-   - *Sides:* strafing (at 100 u/s by default) past the ladder's edge drops the player off,
+   - *Sides:* strafing (at 50 u/s by default) past the ladder's edge drops the player off,
      keeping the sideways speed.
    - *Bottom:* on the floor, moving away from the face adds `ClimbSpeed` away from the ladder.
 5. A jump press is taken from the same jump buffer as ground jumps. Source uses the held button,
    so holding jump while touching a ladder pushes off every tick there; here only presses do
    (or holding jump with `AutoHop`).
+6. **Hands.** While climbing, the first-person hands grip the rungs hand over hand, in step with the climb (docs/hands.md).
 
 ## Manual tests
-- [ ] Walk into `TowerLadder` (x = −10, z = 7): the player climbs at ≈ 200 u/s and steps onto the tower top.
+- [ ] Walk into `TowerLadder` (x = −10, z = 7): the player climbs at ≈ 100 u/s and steps onto the tower top.
 - [ ] Look up while climbing: faster. Look down and press forward: the player climbs down.
 - [ ] Let go of all keys on `FreeLadder` (x = −4): the player hangs in place.
 - [ ] Jump on the ladder: the player is pushed straight off it.
-- [ ] Strafe on the ladder: the player slides sideways at ≈ 100 u/s and drops off the edge.
+- [ ] Strafe on the ladder: the player slides sideways at ≈ 50 u/s and drops off the edge.
 - [ ] Climb with the view turned ≈ 25° away from the ladder: the player climbs straight up and does not drift off.
 - [ ] Climb down to the floor, then press back: the player leaves the ladder.
 - [ ] Stand on top of `FreeLadder`: the player does not grab it.
-- [ ] Walk forward off the tower top over its ladder: the player grabs it, walks down at ≈ 200 u/s and walks away at the bottom.
+- [ ] Walk forward off the tower top over its ladder: the player grabs it, walks down at ≈ 100 u/s and walks away at the bottom.
 - [ ] Same, but let go of forward halfway down: the player hangs.
 - [ ] Walk off the tower top beside the ladder: the player falls normally.
