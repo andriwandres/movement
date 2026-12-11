@@ -112,6 +112,20 @@ public static class MovementMath
 		return Mathf.Max(minUpSpeed, gravity * distance / (2f * forwardSpeed));
 	}
 
+	/// <summary>
+	/// Share of a vault push-off's forward speed kept for an obstacle <paramref name="height"/>
+	/// high (docs/vaulting.md): all of it up to <paramref name="highHeight"/>, falling linearly
+	/// to <paramref name="minFactor"/> at <paramref name="maxHeight"/>.
+	/// </summary>
+	public static float HighVaultSpeedScale(float height, float highHeight, float maxHeight, float minFactor)
+	{
+		if (height <= highHeight || maxHeight <= highHeight)
+			return 1f;
+
+		float t = Mathf.Min((height - highHeight) / (maxHeight - highHeight), 1f);
+		return Mathf.Lerp(1f, minFactor, t);
+	}
+
 	/// <summary>Clamps horizontal speed to <paramref name="maxSpeed"/>, keeping vertical velocity.</summary>
 	public static Vector3 ClampHorizontal(Vector3 velocity, float maxSpeed)
 	{

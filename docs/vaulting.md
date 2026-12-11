@@ -9,7 +9,9 @@ Source has no vault; this is a moveme'nt addition.
 | Name | Default | In units |
 |---|---|---|
 | `MinVaultHeight` | 0.2 m | 8 u |
-| `MaxVaultHeight` | 1.2 m | 48 u |
+| `MaxVaultHeight` | 2.0 m | 79 u |
+| `HighVaultHeight` | 1.2 m | 48 u |
+| `HighVaultSpeedFactor` | 0.85 | |
 | `MaxVaultDepth` | 1.0 m | 40 u |
 | `VaultReach` | 1.5 m | 59 u |
 | `MaxVaultAngle` | 30° | |
@@ -44,11 +46,12 @@ Source has no vault; this is a moveme'nt addition.
    moves in a straight diagonal line onto the edge: the feet end `VaultClearance` above the top just as
    the hull reaches the near face. Rising takes at least height / `VaultRiseSpeed`, crossing the gap at
    least gap / forward speed (but never slower than run speed, `MaxGroundSpeed`); the longer of the two sets
-   the plant's duration, about 0.2–0.25 s with the defaults at any gap.
+   the plant's duration, about 0.2–0.25 s with the defaults at any gap up to waist height, and 0.4 s at 2 m.
    If the move is blocked, or takes longer than 0.5 s, the vault ends without a push-off.
 5. **Push-off.** Once the feet clear the top, the velocity becomes:
    - *forward* (across the edge): the forward speed going into the vault plus `VaultSpeedBoost`,
-     at least `VaultMinSpeed`. Sideways speed is dropped;
+     at least `VaultMinSpeed`. Sideways speed is dropped. Above `HighVaultHeight` this is reduced, falling
+     linearly to `HighVaultSpeedFactor` of it for an obstacle `MaxVaultHeight` high (so 250 u/s becomes ≈ 213 u/s);
    - *up*: `VaultUpSpeed`. Vaulting over, more if needed for the hull to be past the far face before
      the feet sink back to the push-off height.
 
@@ -74,13 +77,14 @@ Straight ahead of the spawn (x = 0), each 3 m wide:
 | `VaultLow` | −6 | 0.6 m | 0.4 m | vault |
 | `VaultWaist` | −11 | 1.0 m | 0.5 m | vault |
 | `VaultChest` | −16 | 1.15 m | 0.8 m | vault |
-| `VaultTooTall` | −21 | 1.5 m | 0.4 m | normal jump |
+| `VaultTooTall` | −21 | 2.4 m | 0.4 m | normal jump |
 
-`Block1` (1 m high, 4 m deep, at x = 8, z = −12) is a platform to vault onto; `Block2` (2 m) is too tall.
+`Block1` (1 m high, 4 m deep, at x = 8, z = −12) and `Block2` (2 m high, the highest vaultable, at x = 14, z = −20)
+are platforms to vault onto.
 
 ## Manual tests
 - [ ] Walk toward `VaultWaist`: `Press [Space] to Vault` appears once in reach, and disappears when turning more than 30° away, backing off, jumping or vaulting.
-- [ ] The prompt never shows at `VaultTooTall`, `Block2`, or on open floor.
+- [ ] The prompt never shows at `VaultTooTall` or on open floor.
 - [ ] Walk up to each of `VaultLow`, `VaultWaist`, `VaultChest`, face it and press Space: the player pops up and over, landing behind it at ≈ 250 u/s.
 - [ ] Same while looking level over it, straight up, or down at the feet: the player still vaults.
 - [ ] Stand at the end of `VaultWaist` with only a sliver of the body in front of it: the player still vaults.
@@ -91,7 +95,8 @@ Straight ahead of the spawn (x = 0), each 3 m wide:
 - [ ] Press Space in front of `VaultTooTall`: normal jump.
 - [ ] Press Space facing `Block1` (front or side) from up to 1.4 m away: the player vaults onto it and stops on top.
 - [ ] Bunny hop into `Block1` and vault: the player flies across it and lands behind it.
-- [ ] Press Space in front of `Block2`: normal jump (too tall).
+- [ ] Stand in front of `Block2` and press Space: the player climbs up onto it, launching at ≈ 213 u/s, and stops on top.
+- [ ] Run into `Block2` and vault: the speed readout shows ≈ 255 u/s after the push-off, not 300.
 - [ ] Press Space with about 1.4 m between the body and `VaultWaist`: the player lunges onto the edge and vaults.
 - [ ] Press Space with about 2 m between the body and `VaultWaist`: normal jump (out of reach).
 - [ ] Press Space in mid-air while looking at an obstacle: nothing happens.

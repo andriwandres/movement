@@ -76,8 +76,12 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>Lowest obstacle top, above the feet, that can be vaulted. 8 u.</summary>
 	[ExportGroup("Vault")]
 	[Export] public float MinVaultHeight = 0.2f;
-	/// <summary>Highest obstacle top, above the feet, that can be vaulted. 48 u.</summary>
-	[Export] public float MaxVaultHeight = 1.2f;
+	/// <summary>Highest obstacle top, above the feet, that can be vaulted. 79 u.</summary>
+	[Export] public float MaxVaultHeight = 2f;
+	/// <summary>Above this obstacle height the push-off's forward speed is reduced, down to <see cref="HighVaultSpeedFactor"/> at <see cref="MaxVaultHeight"/>. 48 u.</summary>
+	[Export] public float HighVaultHeight = 1.2f;
+	/// <summary>Share of the push-off's forward speed kept when vaulting an obstacle <see cref="MaxVaultHeight"/> high.</summary>
+	[Export(PropertyHint.Range, "0,1,0.01")] public float HighVaultSpeedFactor = 0.85f;
 	/// <summary>Thickest obstacle that is vaulted over, measured across its edge; thicker ones are vaulted onto. 40 u.</summary>
 	[Export] public float MaxVaultDepth = 1.0f;
 	/// <summary>Largest horizontal gap between the hull and the obstacle's near face. 59 u.</summary>
@@ -501,12 +505,14 @@ public partial class PlayerController : CharacterBody3D
 		if (viewDir.Dot(dir) < minFacing)
 			return false;
 
-		// 3. Its top, found straight down from the highest vaultable height. A taller
-		//    obstacle contains the ray's start, and rays do not hit shapes from inside.
+		// 3. Its top, found straight down from just above the highest vaultable height (a top
+		//    right at it would hold the ray's start). A taller obstacle contains the ray's start,
+		//    and rays do not hit shapes from inside.
 		Vector3 topProbe = contact + dir * VaultProbeInset;
-		topProbe.Y = feet.Y + MaxVaultHeight;
+		topProbe.Y = feet.Y + MaxVaultHeight + VaultProbeInset;
 		Vector3 topProbeEnd = new(topProbe.X, feet.Y + MinVaultHeight, topProbe.Z);
-		if (!CastRay(topProbe, topProbeEnd, out Vector3 top, out Vector3 topNormal) || topNormal.Y < MaxLadderNormalY)
+		if (!CastRay(topProbe, topProbeEnd, out Vector3 top, out Vector3 topNormal) || topNormal.Y < MaxLadderNormalY
+			|| top.Y - feet.Y > MaxVaultHeight + 1e-3f)
 			return false;
 
 		// 4. Its near face just below the top edge, within reach of the hull. The ray
@@ -567,7 +573,8 @@ public partial class PlayerController : CharacterBody3D
 		_vaultDir = target.Dir;
 		_vaultRiseSpeed = lift / plantTime;
 		_vaultPlantSpeed = target.LungeDistance / plantTime;
-		_vaultLaunchSpeed = Mathf.Max(forward + VaultSpeedBoost, VaultMinSpeed);
+		_vaultLaunchSpeed = Mathf.Max(forward + VaultSpeedBoost, VaultMinSpeed)
+			* MovementMath.HighVaultSpeedScale(target.Edge.Y - GlobalPosition.Y, HighVaultHeight, MaxVaultHeight, HighVaultSpeedFactor);
 		_vaultLiftY = target.LiftY;
 		_vaultFarFace = target.FarFace;
 		_vaultTime = 0f;

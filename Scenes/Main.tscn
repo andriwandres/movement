@@ -105,8 +105,8 @@ size = Vector3(3, 1.15, 0.8)
 material = SubResource("ShaderMaterial_block")
 
 [node name="VaultTooTall" type="CSGBox3D" parent="Level"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -21)
-size = Vector3(3, 1.5, 0.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -21)
+size = Vector3(3, 2.4, 0.4)
 material = SubResource("ShaderMaterial_block")
 
 [node name="TowerLadder" type="StaticBody3D" parent="."]
