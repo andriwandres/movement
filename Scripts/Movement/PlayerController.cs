@@ -65,6 +65,13 @@ public partial class PlayerController : CharacterBody3D
 	[Export] public float LadderReach = 0.0508f;
 	/// <summary>How far the player drops onto a ladder when walking off the ledge above it. 10 u.</summary>
 	[Export] public float LedgeLadderDrop = 0.25f;
+	/// <summary>
+	/// Share of the forward/back keys' sideways part kept on a ladder. Source: 1, which drifts
+	/// the player off the side when the view is a little off-axis. 0 = forward only climbs.
+	/// </summary>
+	[Export(PropertyHint.Range, "0,1,0.01")] public float LadderForwardDrift = 0f;
+	/// <summary>Share of the strafe keys' sideways speed kept on a ladder. Source: 1.</summary>
+	[Export(PropertyHint.Range, "0,1,0.01")] public float LadderStrafeFactor = 0.5f;
 
 	/// <summary>Lowest obstacle top, above the feet, that can be vaulted. 8 u.</summary>
 	[ExportGroup("Vault")]
@@ -426,13 +433,17 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>
 	/// Climb velocity from the move keys. Like Source, keys are not normalised and
 	/// the view pitch counts: looking up while pressing forward climbs, looking down descends.
+	/// Unlike Source, sideways movement along the ladder is damped, mostly for the forward keys,
+	/// so a slightly turned view does not drift the player off the side.
 	/// </summary>
 	private Vector3 LadderVelocity(bool onFloor)
 	{
 		float forward = Input.GetAxis("move_back", "move_forward") * ClimbSpeed;
 		float right = Input.GetAxis("move_left", "move_right") * ClimbSpeed;
 		Basis view = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
-		Vector3 wishVelocity = -view.Z * forward + view.X * right;
+		Vector3 wishVelocity =
+			MovementMath.ScaleLadderSideways(-view.Z * forward, _ladderNormal, LadderForwardDrift)
+			+ MovementMath.ScaleLadderSideways(view.X * right, _ladderNormal, LadderStrafeFactor);
 		return MovementMath.ClimbVelocity(wishVelocity, _ladderNormal, onFloor, ClimbSpeed);
 	}
 

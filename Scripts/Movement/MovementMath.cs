@@ -78,6 +78,18 @@ public static class MovementMath
 	}
 
 	/// <summary>
+	/// Scales the part of <paramref name="velocity"/> that runs sideways along a ladder
+	/// (horizontal and parallel to its face) by <paramref name="factor"/>. That axis is
+	/// perpendicular to both the face normal and the ladder's up direction, so this can be
+	/// applied before or after <see cref="ClimbVelocity"/> with the same result.
+	/// </summary>
+	public static Vector3 ScaleLadderSideways(Vector3 velocity, Vector3 ladderNormal, float factor)
+	{
+		Vector3 side = Vector3.Up.Cross(ladderNormal).Normalized();
+		return velocity - side * (velocity.Dot(side) * (1f - factor));
+	}
+
+	/// <summary>
 	/// Distance from the centre of an axis-aligned box of <paramref name="size"/> to its
 	/// side, measured along the horizontal direction <paramref name="dir"/>.
 	/// </summary>
