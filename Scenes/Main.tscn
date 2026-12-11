@@ -89,6 +89,26 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.5, 10)
 size = Vector3(6, 5, 6)
 material = SubResource("ShaderMaterial_block")
 
+[node name="VaultLow" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -6)
+size = Vector3(3, 0.6, 0.4)
+material = SubResource("ShaderMaterial_block")
+
+[node name="VaultWaist" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -11)
+size = Vector3(3, 1, 0.5)
+material = SubResource("ShaderMaterial_block")
+
+[node name="VaultChest" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, -16)
+size = Vector3(3, 1.15, 0.8)
+material = SubResource("ShaderMaterial_block")
+
+[node name="VaultTooTall" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -21)
+size = Vector3(3, 1.5, 0.4)
+material = SubResource("ShaderMaterial_block")
+
 [node name="TowerLadder" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 6.95)
 script = ExtResource("3_ladder")
@@ -99,8 +119,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 10)
 script = ExtResource("3_ladder")
 Height = 3.0
 
-[node name="Player" parent="." node_paths=PackedStringArray("SpeedLabel") instance=ExtResource("2_player")]
+[node name="Player" parent="." node_paths=PackedStringArray("SpeedLabel", "VaultPrompt") instance=ExtResource("2_player")]
 SpeedLabel = NodePath("../HUD/SpeedLabel")
+VaultPrompt = NodePath("../HUD/VaultPrompt")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -120,13 +141,31 @@ text = "0 u/s"
 label_settings = SubResource("LabelSettings_hud")
 horizontal_alignment = 1
 
+[node name="VaultPrompt" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = 60.0
+offset_right = 200.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Press [Space] to Vault"
+label_settings = SubResource("LabelSettings_hud")
+horizontal_alignment = 1
+
 [node name="Help" type="Label" parent="HUD"]
 offset_left = 16.0
 offset_top = 12.0
 offset_right = 520.0
-offset_bottom = 155.0
+offset_bottom = 190.0
 text = "WASD move · Space / wheel-down jump · Ctrl crouch · Esc release mouse
 Strafe jump: in air hold only A or D and turn the mouse the same way
 Crouch jump: jump, then crouch in the air to reach higher ledges
-Ladder: walk into it, look up or down to climb, jump to let go"
+Ladder: walk into it, look up or down to climb, jump to let go
+Vault: face a low obstacle head-on and jump to pop over it"
 label_settings = SubResource("LabelSettings_hud")

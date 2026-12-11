@@ -9,7 +9,8 @@ namespace Movement.Player;
 /// First-person controller with Source-style ground and air movement,
 /// allowing strafe jumping and bunny hopping (docs/strafe-jumping-spec.md)
 /// Source-style crouching, including crouch jumps (docs/crouching.md),
-/// and Source-style ladder climbing (docs/ladders.md).
+/// Source-style ladder climbing (docs/ladders.md),
+/// and vaulting over low obstacles (docs/vaulting.md).
 ///
 /// Units are metres. Source units convert at 1 m ≈ 39.37 u; the defaults
 /// mirror CS:S values (250 u/s run speed, 30 u/s air wish cap, 800 u/s² gravity).
@@ -65,12 +66,36 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>How far the player drops onto a ladder when walking off the ledge above it. 10 u.</summary>
 	[Export] public float LedgeLadderDrop = 0.25f;
 
+	/// <summary>Lowest obstacle top, above the feet, that can be vaulted. 8 u.</summary>
+	[ExportGroup("Vault")]
+	[Export] public float MinVaultHeight = 0.2f;
+	/// <summary>Highest obstacle top, above the feet, that can be vaulted. 48 u.</summary>
+	[Export] public float MaxVaultHeight = 1.2f;
+	/// <summary>Thickest obstacle that is vaulted over, measured across its edge; thicker ones are vaulted onto. 40 u.</summary>
+	[Export] public float MaxVaultDepth = 1.0f;
+	/// <summary>Largest horizontal gap between the hull and the obstacle's near face. 59 u.</summary>
+	[Export] public float VaultReach = 1.5f;
+	/// <summary>Largest angle, in degrees, between the view yaw and the perpendicular to the obstacle's edge.</summary>
+	[Export(PropertyHint.Range, "0,89,1")] public float MaxVaultAngle = 30f;
+	/// <summary>Upward speed while planting the hands and lifting the feet above the edge; slower when a long lunge onto the edge takes longer. 197 u/s.</summary>
+	[Export] public float VaultRiseSpeed = 5f;
+	/// <summary>Least upward speed of the push-off; more is used when needed to clear a deep obstacle. 118 u/s.</summary>
+	[Export] public float VaultUpSpeed = 3f;
+	/// <summary>Forward speed added by the push-off. 50 u/s.</summary>
+	[Export] public float VaultSpeedBoost = 1.27f;
+	/// <summary>Least forward speed after the push-off. 250 u/s.</summary>
+	[Export] public float VaultMinSpeed = 6.35f;
+	/// <summary>Gap between the feet and the obstacle's top at the push-off. 2 u.</summary>
+	[Export] public float VaultClearance = 0.05f;
+
 	/// <summary>Degrees per mouse pixel, like Source's sensitivity × m_yaw (0.022).</summary>
 	[ExportGroup("View")]
 	[Export] public float Sensitivity = 2.0f;
 	[Export] public float EyeHeight = 1.63f;
 	[Export] public Camera3D? Camera;
 	[Export] public Label? SpeedLabel;
+	/// <summary>Shown while a jump press would vault (<see cref="CanVault"/>). Its text is set from the jump binding.</summary>
+	[Export] public Label? VaultPrompt;
 
 	private const float MYaw = 0.022f;
 
@@ -95,8 +120,37 @@ public partial class PlayerController : CharacterBody3D
 	private Vector3 _ladderNormal;
 	private readonly KinematicCollision3D _ladderHit = new();
 
+	/// <summary>A plant that has not lifted the feet above the edge after this long is given up.</summary>
+	private const float MaxVaultRiseTime = 0.5f;
+	/// <summary>How far past the far face the hull is aimed to be before the feet sink back to the push-off height.</summary>
+	private const float VaultExitMargin = 0.05f;
+	/// <summary>How far past a face a probe point is placed, to land inside the obstacle or just below its top.</summary>
+	private const float VaultProbeInset = 0.02f;
+	/// <summary>How far the hull is lifted off the floor for the obstacle sweep, so the floor is not hit.</summary>
+	private const float VaultSweepLift = 0.05f;
+	private readonly KinematicCollision3D _vaultHit = new();
+
+	/// <summary>Horizontal unit direction of the vault: perpendicular to the obstacle's edge, away from the player.</summary>
+	private Vector3 _vaultDir;
+	/// <summary>Upward and forward speed while planting, and forward speed after the push-off.</summary>
+	private float _vaultRiseSpeed;
+	private float _vaultPlantSpeed;
+	private float _vaultLaunchSpeed;
+	/// <summary>Origin height at which the feet clear the obstacle's top.</summary>
+	private float _vaultLiftY;
+	/// <summary>A point on the obstacle's far face; null when vaulting onto a platform.</summary>
+	private Vector3? _vaultFarFace;
+	private float _vaultTime;
+
 	public bool IsCrouched { get; private set; }
 	public bool IsOnLadder { get; private set; }
+	/// <summary>Planting the hands on an obstacle, before the push-off.</summary>
+	public bool IsVaulting { get; private set; }
+	/// <summary>Whether pressing jump now would vault: on the ground, facing a vaultable obstacle.</summary>
+	public bool CanVault { get; private set; }
+
+	/// <summary>A vaultable obstacle, as found by <see cref="FindVault"/>.</summary>
+	private readonly record struct VaultTarget(Vector3 Dir, float LiftY, Vector3? FarFace, float LungeDistance);
 
 	private float StandHullHeight => _standShape?.Size.Y ?? 0f;
 	/// <summary>How far the feet move when crouching or standing up in the air.</summary>
@@ -132,7 +186,31 @@ public partial class PlayerController : CharacterBody3D
 			Camera.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
 		}
 
+		if (VaultPrompt != null)
+		{
+			VaultPrompt.Text = $"Press [{ActionKeyName("jump")}] to Vault";
+			VaultPrompt.Visible = false;
+		}
+
 		Input.MouseMode = Input.MouseModeEnum.Captured;
+	}
+
+	/// <summary>Name of the first keyboard key bound to <paramref name="action"/>, on the current keyboard layout.</summary>
+	private static string ActionKeyName(string action)
+	{
+		foreach (InputEvent ev in InputMap.ActionGetEvents(action))
+		{
+			if (ev is not InputEventKey key)
+				continue;
+
+			// The headless display server has no keyboard layout to map physical keys with.
+			Key keycode = key.PhysicalKeycode != Key.None && DisplayServer.GetName() != "headless"
+				? DisplayServer.KeyboardGetKeycodeFromPhysical(key.PhysicalKeycode)
+				: key.PhysicalKeycode != Key.None ? key.PhysicalKeycode : key.Keycode;
+			string name = OS.GetKeycodeString(keycode);
+			return name.Length > 0 ? name : key.AsTextPhysicalKeycode();
+		}
+		return action;
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
@@ -161,7 +239,14 @@ public partial class PlayerController : CharacterBody3D
 
 	public override void _PhysicsProcess(double delta)
 	{
-		float dt = (float)delta;
+		PhysicsStep((float)delta);
+
+		// Whether a jump press on the next tick would vault, for the HUD prompt.
+		CanVault = !IsVaulting && !IsOnLadder && IsOnFloor() && FindVault(out _);
+	}
+
+	private void PhysicsStep(float dt)
+	{
 		_prevViewOffset = _viewOffset;
 
 		// Grounded state as of the start of this tick (result of last MoveAndSlide).
@@ -181,6 +266,14 @@ public partial class PlayerController : CharacterBody3D
 		Vector3 wishDir = wish.LengthSquared() > 0f ? wish.Normalized() : Vector3.Zero;
 
 		bool wantJump = _jumpBuffer > 0f || (AutoHop && Input.IsActionPressed("jump"));
+
+		// 1a. A vault in progress replaces all other movement.
+		if (IsVaulting)
+		{
+			_jumpBuffer = Mathf.Max(_jumpBuffer - dt, 0f);
+			UpdateVault(dt);
+			return;
+		}
 
 		// 1b. Ladders replace all other movement: no gravity, no friction.
 		if (UpdateLadder(wishDir))
@@ -204,6 +297,15 @@ public partial class PlayerController : CharacterBody3D
 		}
 
 		// 2. Jump first: jumping on the landing tick skips friction entirely (spec §7).
+		//    Facing a low obstacle turns the jump into a vault over it.
+		if (grounded && wantJump && FindVault(out VaultTarget vault))
+		{
+			_jumpBuffer = 0f;
+			StartVault(vault, velocity);
+			UpdateVault(dt);
+			return;
+		}
+
 		if (grounded && wantJump)
 		{
 			if (BhopSpeedCapFactor > 0f)
@@ -318,6 +420,188 @@ public partial class PlayerController : CharacterBody3D
 	}
 
 	/// <summary>
+	/// Finds the obstacle the player would vault over or onto (docs/vaulting.md), if any. Only
+	/// the view yaw counts, not where the player looks up or down. The hull, swept along the view
+	/// yaw, must meet the obstacle's near face within <see cref="VaultReach"/>, with the view
+	/// yaw within <see cref="MaxVaultAngle"/> of perpendicular to it. Its top must lie between
+	/// <see cref="MinVaultHeight"/> and <see cref="MaxVaultHeight"/> above the feet. An obstacle
+	/// at most <see cref="MaxVaultDepth"/> thick across the edge is vaulted over, a thicker one
+	/// (a platform) onto; either way the hull must have room to get onto the edge and then
+	/// past the far face, or fully onto the platform.
+	/// </summary>
+	private bool FindVault(out VaultTarget target)
+	{
+		target = default;
+		if (Hull?.Shape is not BoxShape3D hullBox)
+			return false;
+
+		Vector3 viewDir = new Basis(Vector3.Up, _yaw) * Vector3.Forward;
+		Vector3 feet = GlobalPosition;
+		float minFacing = Mathf.Cos(Mathf.DegToRad(MaxVaultAngle));
+
+		// 1. Sweep the hull, lifted off the floor, along the view yaw. A face up to
+		//    MaxVaultAngle off is VaultReach away perpendicularly after VaultReach / cos.
+		Transform3D sweepFrom = GlobalTransform;
+		sweepFrom.Origin.Y += VaultSweepLift;
+		if (!TestMove(sweepFrom, viewDir * (VaultReach / minFacing), _vaultHit, SafeMargin, maxCollisions: 4))
+			return false;
+
+		// The contacts are the corners of the touching area, often right on the obstacle's
+		// edges where probe rays would graze it; their centre lies well inside the face.
+		Vector3 contact = Vector3.Zero;
+		Vector3 contactNormal = Vector3.Zero;
+		int contacts = _vaultHit.GetCollisionCount();
+		for (int i = 0; i < contacts; i++)
+		{
+			contact += _vaultHit.GetPosition(i);
+			contactNormal += _vaultHit.GetNormal(i);
+		}
+		contact /= contacts;
+		contactNormal = contactNormal.Normalized();
+		if (Mathf.Abs(contactNormal.Y) >= MaxLadderNormalY)
+			return false;
+
+		// 2. The vault goes straight across the face, so the view must meet it head-on.
+		Vector3 dir = -new Vector3(contactNormal.X, 0f, contactNormal.Z).Normalized();
+		if (viewDir.Dot(dir) < minFacing)
+			return false;
+
+		// 3. Its top, found straight down from the highest vaultable height. A taller
+		//    obstacle contains the ray's start, and rays do not hit shapes from inside.
+		Vector3 topProbe = contact + dir * VaultProbeInset;
+		topProbe.Y = feet.Y + MaxVaultHeight;
+		Vector3 topProbeEnd = new(topProbe.X, feet.Y + MinVaultHeight, topProbe.Z);
+		if (!CastRay(topProbe, topProbeEnd, out Vector3 top, out Vector3 topNormal) || topNormal.Y < MaxLadderNormalY)
+			return false;
+
+		// 4. Its near face just below the top edge, within reach of the hull. The ray
+		//    starts level with the hull's centre, beside the contact.
+		Vector3 edgeProbe = new(contact.X, top.Y - VaultProbeInset, contact.Z);
+		Vector3 edgeFrom = edgeProbe - dir * (contact - feet).Dot(dir);
+		if (!CastRay(edgeFrom, edgeProbe + dir * VaultProbeInset, out Vector3 nearFace, out Vector3 nearNormal)
+			|| Mathf.Abs(nearNormal.Y) >= MaxLadderNormalY)
+			return false;
+
+		float extent = MovementMath.BoxExtentAlong(hullBox.Size, dir);
+		float gap = Mathf.Max((nearFace - feet).Dot(dir) - extent, 0f);
+		if (gap > VaultReach)
+			return false;
+
+		// 5. Its far face, found from beyond the thickest vaultable-over depth looking back.
+		//    A thicker obstacle contains the ray's start, so nothing is hit: it is a
+		//    platform, and the player vaults onto it instead of over it.
+		Vector3 beyond = nearFace + dir * (MaxVaultDepth + VaultProbeInset);
+		Vector3? farFace = CastRay(beyond, nearFace, out Vector3 farHit, out _) ? farHit : null;
+
+		// 6. Room to lunge diagonally up onto the edge, stopping just short of the face,
+		//    then to pass over the top, or to get the whole hull onto a platform.
+		float liftY = top.Y + VaultClearance;
+		float lungeDistance = Mathf.Max(gap - VaultProbeInset, 0f);
+		Vector3 lunge = dir * lungeDistance + Vector3.Up * (liftY - feet.Y);
+		if (TestMove(GlobalTransform, lunge))
+			return false;
+		Transform3D planted = GlobalTransform;
+		planted.Origin += lunge;
+		float across = farFace is Vector3 far
+			? (far - planted.Origin).Dot(dir) + extent + VaultExitMargin
+			: 2f * extent + VaultExitMargin;
+		if (TestMove(planted, dir * across))
+			return false;
+
+		target = new VaultTarget(dir, liftY, farFace, lungeDistance);
+		return true;
+	}
+
+	private void StartVault(in VaultTarget target, Vector3 velocity)
+	{
+		// Like a jump, the speed cap (if any) applies to the speed going into the vault.
+		float forward = Mathf.Max(velocity.Dot(target.Dir), 0f);
+		if (BhopSpeedCapFactor > 0f)
+			forward = Mathf.Min(forward, BhopSpeedCapFactor * MaxGroundSpeed);
+
+		// The plant moves diagonally onto the edge: up at VaultRiseSpeed and across at
+		// the forward speed (at least run speed), whichever takes longer sets the time,
+		// so the feet clear the top just as the hull reaches the face.
+		float lift = target.LiftY - GlobalPosition.Y;
+		float lungeSpeed = Mathf.Max(forward, MaxGroundSpeed);
+		float plantTime = Mathf.Max(lift / VaultRiseSpeed, target.LungeDistance / lungeSpeed);
+
+		IsVaulting = true;
+		_vaultDir = target.Dir;
+		_vaultRiseSpeed = lift / plantTime;
+		_vaultPlantSpeed = target.LungeDistance / plantTime;
+		_vaultLaunchSpeed = Mathf.Max(forward + VaultSpeedBoost, VaultMinSpeed);
+		_vaultLiftY = target.LiftY;
+		_vaultFarFace = target.FarFace;
+		_vaultTime = 0f;
+	}
+
+	/// <summary>
+	/// One tick of the plant: move diagonally up onto the edge until the feet clear the
+	/// top, sliding up the near face if it is reached early. Then the push-off launches the
+	/// player up and forward over the obstacle, and normal air movement takes over.
+	/// A blocked or overlong plant ends without a push-off.
+	/// </summary>
+	private void UpdateVault(float dt)
+	{
+		_vaultTime += dt;
+		float rise = Mathf.Min(_vaultRiseSpeed, (_vaultLiftY - GlobalPosition.Y) / dt);
+		if (rise > 0f)
+		{
+			float startY = GlobalPosition.Y;
+			Velocity = _vaultDir * _vaultPlantSpeed + Vector3.Up * rise;
+			MoveAndSlide();
+
+			if (GlobalPosition.Y - startY < 0.5f * rise * dt || _vaultTime > MaxVaultRiseTime)
+			{
+				IsVaulting = false;
+				Velocity = new Vector3(Velocity.X, 0f, Velocity.Z);
+				return;
+			}
+		}
+
+		if (GlobalPosition.Y >= _vaultLiftY - 1e-4f)
+			LaunchVault(dt);
+	}
+
+	/// <summary>
+	/// The push-off: forward at the launch speed, and up at <see cref="VaultUpSpeed"/>.
+	/// Over an obstacle the upward speed is raised if needed, so the hull is past the far
+	/// face before the feet sink back to the edge's height; onto a platform it is not.
+	/// </summary>
+	private void LaunchVault(float dt)
+	{
+		float up = VaultUpSpeed;
+		if (_vaultFarFace is Vector3 farFace)
+		{
+			// One tick of extra distance, as gravity is applied before each air move.
+			float distance = (farFace - GlobalPosition).Dot(_vaultDir) + HullExtent(_vaultDir)
+				+ VaultExitMargin + _vaultLaunchSpeed * dt;
+			up = MovementMath.VaultLaunchUpSpeed(distance, _vaultLaunchSpeed, Gravity, VaultUpSpeed);
+		}
+		Velocity = _vaultDir * _vaultLaunchSpeed + Vector3.Up * up;
+		IsVaulting = false;
+	}
+
+	private float HullExtent(Vector3 dir) =>
+		Hull?.Shape is BoxShape3D box ? MovementMath.BoxExtentAlong(box.Size, dir) : 0f;
+
+	private bool CastRay(Vector3 from, Vector3 to, out Vector3 point, out Vector3 normal)
+	{
+		var query = PhysicsRayQueryParameters3D.Create(from, to, CollisionMask, new Array<Rid> { GetRid() });
+		Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+		if (hit.Count == 0)
+		{
+			point = normal = Vector3.Zero;
+			return false;
+		}
+
+		point = hit["position"].AsVector3();
+		normal = hit["normal"].AsVector3();
+		return true;
+	}
+
+	/// <summary>
 	/// Source-style ducking. On the ground the head comes down; in the air the feet
 	/// come up instead, which is what makes crouch jumps reach higher ledges.
 	/// Standing up needs room for the standing hull, otherwise the player stays crouched.
@@ -402,6 +686,9 @@ public partial class PlayerController : CharacterBody3D
 			Vector3 origin = GetGlobalTransformInterpolated().Origin + Vector3.Up * viewOffset;
 			Camera.GlobalTransform = new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), origin);
 		}
+
+		if (VaultPrompt != null)
+			VaultPrompt.Visible = CanVault;
 
 		if (SpeedLabel != null)
 		{

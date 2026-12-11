@@ -77,6 +77,29 @@ public static class MovementMath
 		return velocity;
 	}
 
+	/// <summary>
+	/// Distance from the centre of an axis-aligned box of <paramref name="size"/> to its
+	/// side, measured along the horizontal direction <paramref name="dir"/>.
+	/// </summary>
+	public static float BoxExtentAlong(Vector3 size, Vector3 dir)
+	{
+		return 0.5f * (Mathf.Abs(dir.X) * size.X + Mathf.Abs(dir.Z) * size.Z);
+	}
+
+	/// <summary>
+	/// Upward speed of a vault push-off (docs/vaulting.md): at least
+	/// <paramref name="minUpSpeed"/>, and enough that a launch at
+	/// <paramref name="forwardSpeed"/> covers <paramref name="distance"/> before
+	/// falling back to its starting height (time aloft 2·up / gravity).
+	/// </summary>
+	public static float VaultLaunchUpSpeed(float distance, float forwardSpeed, float gravity, float minUpSpeed)
+	{
+		if (forwardSpeed <= 0f)
+			return minUpSpeed;
+
+		return Mathf.Max(minUpSpeed, gravity * distance / (2f * forwardSpeed));
+	}
+
 	/// <summary>Clamps horizontal speed to <paramref name="maxSpeed"/>, keeping vertical velocity.</summary>
 	public static Vector3 ClampHorizontal(Vector3 velocity, float maxSpeed)
 	{
