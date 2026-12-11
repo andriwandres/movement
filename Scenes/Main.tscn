@@ -1,0 +1,99 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Shader" path="res://Shaders/grid.gdshader" id="1_grid"]
+[ext_resource type="PackedScene" path="res://Scenes/Player.tscn" id="2_player"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+tonemap_mode = 2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_floor"]
+render_priority = 0
+shader = ExtResource("1_grid")
+shader_parameter/base_color = Color(0.42, 0.44, 0.46, 1)
+shader_parameter/line_color = Color(0.2, 0.21, 0.23, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_block"]
+render_priority = 0
+shader = ExtResource("1_grid")
+shader_parameter/base_color = Color(0.75, 0.55, 0.3, 1)
+shader_parameter/line_color = Color(0.45, 0.3, 0.15, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_hud"]
+font_size = 24
+outline_size = 6
+outline_color = Color(0, 0, 0, 1)
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 20, 0)
+shadow_enabled = true
+
+[node name="Level" type="CSGCombiner3D" parent="."]
+use_collision = true
+
+[node name="Floor" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+size = Vector3(400, 1, 400)
+material = SubResource("ShaderMaterial_floor")
+
+[node name="Block1" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.5, -12)
+size = Vector3(4, 1, 4)
+material = SubResource("ShaderMaterial_block")
+
+[node name="Block2" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1, -20)
+size = Vector3(4, 2, 4)
+material = SubResource("ShaderMaterial_block")
+
+[node name="Wall" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 2, -30)
+size = Vector3(2, 4, 40)
+material = SubResource("ShaderMaterial_block")
+
+[node name="Ramp" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 0.9397, 0.342, 0, -0.342, 0.9397, -6, 1.2, -25)
+size = Vector3(6, 0.5, 12)
+material = SubResource("ShaderMaterial_block")
+
+[node name="Player" parent="." node_paths=PackedStringArray("SpeedLabel") instance=ExtResource("2_player")]
+SpeedLabel = NodePath("../HUD/SpeedLabel")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="SpeedLabel" type="Label" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -100.0
+offset_top = -120.0
+offset_right = 100.0
+offset_bottom = -50.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "0 u/s"
+label_settings = SubResource("LabelSettings_hud")
+horizontal_alignment = 1
+
+[node name="Help" type="Label" parent="HUD"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 520.0
+offset_bottom = 120.0
+text = "WASD move · Space / wheel-down jump · Esc release mouse
+Strafe jump: in air hold only A or D and turn the mouse the same way"
+label_settings = SubResource("LabelSettings_hud")

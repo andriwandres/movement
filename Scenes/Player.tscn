@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Movement/PlayerController.cs" id="1_ctrl"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hull"]
+size = Vector3(0.81, 1.83, 0.81)
+
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("Camera")]
+floor_snap_length = 0.2
+script = ExtResource("1_ctrl")
+Camera = NodePath("Camera3D")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.915, 0)
+shape = SubResource("BoxShape3D_hull")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.63, 0)
+fov = 73.74
+near = 0.02
