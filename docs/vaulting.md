@@ -18,6 +18,8 @@ Source has no vault; this is a moveme'nt addition.
 | `VaultSpeedBoost` | 1.27 m/s | 50 u/s |
 | `VaultMinSpeed` | 6.35 m/s | 250 u/s |
 | `VaultClearance` | 0.05 m | 2 u |
+| `VaultViewDip` | 18° | |
+| `VaultDipInTime` / `VaultDipOutTime` | 0.08 s / 0.3 s | |
 
 ## Rules
 1. **Starting.** Only on the ground, from a jump press (the same jump buffer as normal jumps,
@@ -58,6 +60,11 @@ Source has no vault; this is a moveme'nt addition.
    or on a ladder). While they pass, the HUD shows `Press [Space] to Vault` (the player's `VaultPrompt` label,
    also readable as `CanVault`), so the prompt is shown exactly when a jump press would vault.
    The key name comes from the first key bound to `jump`, on the current keyboard layout.
+
+7. **View dip and hands.** From the start of a vault, for at least 0.12 s and as long as the plant lasts, the view
+   pitches down by up to `VaultViewDip` (eased in over `VaultDipInTime`), then back up over `VaultDipOutTime`.
+   Only the view moves; the aim and the vault are unchanged. The `VaultStarted` signal tells the hands where
+   to plant (docs/hands.md).
 
 ## Test course
 Straight ahead of the spawn (x = 0), each 3 m wide:

@@ -87,6 +87,11 @@ public partial class PlayerController : CharacterBody3D
 	[Export] public float VaultMinSpeed = 6.35f;
 	/// <summary>Gap between the feet and the obstacle's top at the push-off. 2 u.</summary>
 	[Export] public float VaultClearance = 0.05f;
+	/// <summary>Degrees the view dips while vaulting, to look at the hands on the obstacle. Only the view moves, not the aim.</summary>
+	[Export(PropertyHint.Range, "0,45,1")] public float VaultViewDip = 18f;
+	/// <summary>Seconds for the view to dip at the start of a vault, and to come back up after it.</summary>
+	[Export] public float VaultDipInTime = 0.08f;
+	[Export] public float VaultDipOutTime = 0.3f;
 
 	/// <summary>Degrees per mouse pixel, like Source's sensitivity × m_yaw (0.022).</summary>
 	[ExportGroup("View")]
@@ -141,6 +146,12 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>A point on the obstacle's far face; null when vaulting onto a platform.</summary>
 	private Vector3? _vaultFarFace;
 	private float _vaultTime;
+	/// <summary>How far the view has dipped for a vault, 0 to 1; eased when applied.</summary>
+	private float _vaultDip;
+	/// <summary>Time left in which the view keeps dipping, even if the plant is already over.</summary>
+	private float _vaultDipHold;
+	/// <summary>Least time the view dips for, from the start of a vault.</summary>
+	private const float MinVaultDipTime = 0.12f;
 
 	public bool IsCrouched { get; private set; }
 	public bool IsOnLadder { get; private set; }
@@ -150,7 +161,13 @@ public partial class PlayerController : CharacterBody3D
 	public bool CanVault { get; private set; }
 
 	/// <summary>A vaultable obstacle, as found by <see cref="FindVault"/>.</summary>
-	private readonly record struct VaultTarget(Vector3 Dir, float LiftY, Vector3? FarFace, float LungeDistance);
+	/// <param name="Edge">Point on the top edge of the near face, in front of the player's centre.</param>
+	private readonly record struct VaultTarget(Vector3 Dir, float LiftY, Vector3? FarFace, float LungeDistance, Vector3 Edge);
+
+	/// <summary>A vault has started: the hands plant at <paramref name="edge"/> and the body moves along <paramref name="direction"/>.</summary>
+	/// <param name="edge">Point on the obstacle's top edge, in front of the player's centre.</param>
+	/// <param name="direction">Horizontal unit direction of the vault, across the edge.</param>
+	[Signal] public delegate void VaultStartedEventHandler(Vector3 edge, Vector3 direction);
 
 	private float StandHullHeight => _standShape?.Size.Y ?? 0f;
 	/// <summary>How far the feet move when crouching or standing up in the air.</summary>
@@ -508,7 +525,9 @@ public partial class PlayerController : CharacterBody3D
 		if (TestMove(planted, dir * across))
 			return false;
 
-		target = new VaultTarget(dir, liftY, farFace, lungeDistance);
+		Vector3 edge = feet + dir * (nearFace - feet).Dot(dir);
+		edge.Y = top.Y;
+		target = new VaultTarget(dir, liftY, farFace, lungeDistance, edge);
 		return true;
 	}
 
@@ -534,6 +553,9 @@ public partial class PlayerController : CharacterBody3D
 		_vaultLiftY = target.LiftY;
 		_vaultFarFace = target.FarFace;
 		_vaultTime = 0f;
+		_vaultDipHold = MinVaultDipTime;
+
+		EmitSignal(SignalName.VaultStarted, target.Edge, target.Dir);
 	}
 
 	/// <summary>
@@ -684,7 +706,9 @@ public partial class PlayerController : CharacterBody3D
 			float fraction = (float)Engine.GetPhysicsInterpolationFraction();
 			float viewOffset = Mathf.Lerp(_prevViewOffset, _viewOffset, fraction);
 			Vector3 origin = GetGlobalTransformInterpolated().Origin + Vector3.Up * viewOffset;
-			Camera.GlobalTransform = new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), origin);
+			// The vault dip only tilts the view; _pitch, the aim, is unchanged.
+			float pitch = Mathf.Max(_pitch - Mathf.DegToRad(VaultViewDip) * UpdateVaultDip((float)delta), Mathf.DegToRad(-89f));
+			Camera.GlobalTransform = new Transform3D(Basis.FromEuler(new Vector3(pitch, _yaw, 0f)), origin);
 		}
 
 		if (VaultPrompt != null)
@@ -695,5 +719,19 @@ public partial class PlayerController : CharacterBody3D
 			float speed = HorizontalSpeed;
 			SpeedLabel.Text = $"{speed * UnitsPerMeter:0} u/s\n{speed:0.00} m/s";
 		}
+	}
+
+	/// <summary>
+	/// Moves the vault dip toward full while vaulting (and for at least <see cref="MinVaultDipTime"/>
+	/// after a vault starts, so short plants still dip), otherwise back toward none.
+	/// Returns the eased dip, 0 to 1.
+	/// </summary>
+	private float UpdateVaultDip(float dt)
+	{
+		_vaultDipHold = Mathf.Max(_vaultDipHold - dt, 0f);
+		bool dipping = IsVaulting || _vaultDipHold > 0f;
+		float time = dipping ? VaultDipInTime : VaultDipOutTime;
+		_vaultDip = time > 0f ? Mathf.MoveToward(_vaultDip, dipping ? 1f : 0f, dt / time) : (dipping ? 1f : 0f);
+		return Mathf.SmoothStep(0f, 1f, _vaultDip);
 	}
 }
