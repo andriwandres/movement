@@ -1,13 +1,15 @@
 using Godot;
 using Godot.Collections;
 using Movement.Core;
+using Movement.World;
 
 namespace Movement.Player;
 
 /// <summary>
 /// First-person controller with Source-style ground and air movement,
 /// allowing strafe jumping and bunny hopping (docs/strafe-jumping-spec.md)
-/// and Source-style crouching, including crouch jumps (docs/crouching.md).
+/// Source-style crouching, including crouch jumps (docs/crouching.md),
+/// and Source-style ladder climbing (docs/ladders.md).
 ///
 /// Units are metres. Source units convert at 1 m ≈ 39.37 u; the defaults
 /// mirror CS:S values (250 u/s run speed, 30 u/s air wish cap, 800 u/s² gravity).
@@ -53,6 +55,16 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>Collision shape that is resized when crouching. Must hold a BoxShape3D.</summary>
 	[Export] public CollisionShape3D? Hull;
 
+	/// <summary>Climb speed along the ladder, and push-off speed when backing away on the floor. 200 u/s.</summary>
+	[ExportGroup("Ladder")]
+	[Export] public float ClimbSpeed = 5.08f;
+	/// <summary>Speed away from the ladder face when jumping off. 270 u/s.</summary>
+	[Export] public float LadderJumpSpeed = 6.86f;
+	/// <summary>How far ahead a ladder is looked for. 2 u.</summary>
+	[Export] public float LadderReach = 0.0508f;
+	/// <summary>How far the player drops onto a ladder when walking off the ledge above it. 10 u.</summary>
+	[Export] public float LedgeLadderDrop = 0.25f;
+
 	/// <summary>Degrees per mouse pixel, like Source's sensitivity × m_yaw (0.022).</summary>
 	[ExportGroup("View")]
 	[Export] public float Sensitivity = 2.0f;
@@ -76,7 +88,15 @@ public partial class PlayerController : CharacterBody3D
 	private float _viewOffset;
 	private float _prevViewOffset;
 
+	/// <summary>Faces with a steeper normal than this (|y|) are not climbable, e.g. a ladder's top.</summary>
+	private const float MaxLadderNormalY = 0.7f;
+
+	/// <summary>Face normal of the ladder being climbed, pointing toward the player.</summary>
+	private Vector3 _ladderNormal;
+	private readonly KinematicCollision3D _ladderHit = new();
+
 	public bool IsCrouched { get; private set; }
+	public bool IsOnLadder { get; private set; }
 
 	private float StandHullHeight => _standShape?.Size.Y ?? 0f;
 	/// <summary>How far the feet move when crouching or standing up in the air.</summary>
@@ -160,8 +180,30 @@ public partial class PlayerController : CharacterBody3D
 		float wishSpeed = Mathf.Min(wish.Length(), 1f) * MaxGroundSpeed;
 		Vector3 wishDir = wish.LengthSquared() > 0f ? wish.Normalized() : Vector3.Zero;
 
-		// 2. Jump first: jumping on the landing tick skips friction entirely (spec §7).
 		bool wantJump = _jumpBuffer > 0f || (AutoHop && Input.IsActionPressed("jump"));
+
+		// 1b. Ladders replace all other movement: no gravity, no friction.
+		if (UpdateLadder(wishDir))
+		{
+			if (wantJump)
+			{
+				// Push straight off the face; normal movement resumes next tick.
+				velocity = _ladderNormal * LadderJumpSpeed;
+				IsOnLadder = false;
+				_jumpBuffer = 0f;
+			}
+			else
+			{
+				velocity = LadderVelocity(grounded);
+			}
+
+			_jumpBuffer = Mathf.Max(_jumpBuffer - dt, 0f);
+			Velocity = velocity;
+			MoveAndSlide();
+			return;
+		}
+
+		// 2. Jump first: jumping on the landing tick skips friction entirely (spec §7).
 		if (grounded && wantJump)
 		{
 			if (BhopSpeedCapFactor > 0f)
@@ -192,6 +234,87 @@ public partial class PlayerController : CharacterBody3D
 		// 4. Move, slide along walls, update grounded state for the next tick.
 		Velocity = velocity;
 		MoveAndSlide();
+
+		// 5. Walked (not jumped) off a ledge: grab a ladder leading down from it.
+		if (grounded && !IsOnFloor() && Velocity.Y <= 0f)
+			TryGrabLadderBelowLedge();
+	}
+
+	/// <summary>
+	/// Looks for a ladder face within <see cref="LadderReach"/>: straight at the
+	/// current ladder while climbing, otherwise in the wish direction, so a ladder is
+	/// only grabbed by moving into it. Updates <see cref="IsOnLadder"/> and the face normal.
+	/// </summary>
+	private bool UpdateLadder(Vector3 wishDir)
+	{
+		Vector3 probeDir = IsOnLadder ? -_ladderNormal : wishDir;
+		IsOnLadder = probeDir != Vector3.Zero
+			&& FindLadderFace(GlobalTransform, probeDir * LadderReach, out _ladderNormal);
+		return IsOnLadder;
+	}
+
+	/// <summary>
+	/// Called on the tick the player walked off a ledge. A ladder face that the hull has
+	/// just passed, facing the way the player walked, leads down from the ledge: the player
+	/// drops <see cref="LedgeLadderDrop"/> onto it and hangs there, so holding forward
+	/// (facing away from the ladder) then climbs down.
+	/// </summary>
+	private void TryGrabLadderBelowLedge()
+	{
+		Vector3 delta = GetPositionDelta();
+		var walked = new Vector3(delta.X, 0f, delta.Z);
+		if (walked.LengthSquared() < 1e-8f)
+			return;
+		Vector3 walkDir = walked.Normalized();
+
+		// Probe from lower down, so the hull meets the ladder's face and not its top edge,
+		// and the player ends up clearly overlapping the ladder instead of level with its top.
+		Transform3D from = GlobalTransform;
+		from.Origin += TestMove(from, Vector3.Down * LedgeLadderDrop, _ladderHit, SafeMargin)
+			? _ladderHit.GetTravel()
+			: Vector3.Down * LedgeLadderDrop;
+
+		// The face is behind the hull, at most this tick's walk plus the usual reach away.
+		Vector3 motion = -walkDir * (walked.Length() + LadderReach);
+		if (!FindLadderFace(from, motion, out Vector3 normal) || normal.Dot(walkDir) <= 0f)
+			return;
+
+		GlobalPosition = from.Origin + _ladderHit.GetTravel();
+		Velocity = Vector3.Zero;
+		_ladderNormal = normal;
+		IsOnLadder = true;
+	}
+
+	private bool FindLadderFace(Transform3D from, Vector3 motion, out Vector3 normal)
+	{
+		normal = Vector3.Zero;
+		// Recovery counts as a hit, so a face the hull already touches is found too.
+		if (!TestMove(from, motion, _ladderHit, SafeMargin, recoveryAsCollision: true, maxCollisions: 4))
+			return false;
+
+		for (int i = 0; i < _ladderHit.GetCollisionCount(); i++)
+		{
+			Vector3 n = _ladderHit.GetNormal(i);
+			if (_ladderHit.GetCollider(i) is Ladder && Mathf.Abs(n.Y) < MaxLadderNormalY)
+			{
+				normal = n;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// Climb velocity from the move keys. Like Source, keys are not normalised and
+	/// the view pitch counts: looking up while pressing forward climbs, looking down descends.
+	/// </summary>
+	private Vector3 LadderVelocity(bool onFloor)
+	{
+		float forward = Input.GetAxis("move_back", "move_forward") * ClimbSpeed;
+		float right = Input.GetAxis("move_left", "move_right") * ClimbSpeed;
+		Basis view = Basis.FromEuler(new Vector3(_pitch, _yaw, 0f));
+		Vector3 wishVelocity = -view.Z * forward + view.X * right;
+		return MovementMath.ClimbVelocity(wishVelocity, _ladderNormal, onFloor, ClimbSpeed);
 	}
 
 	/// <summary>

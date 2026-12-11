@@ -50,6 +50,33 @@ public static class MovementMath
 		return new Vector3(horizontal.X, velocity.Y, horizontal.Z);
 	}
 
+	/// <summary>
+	/// Source-style ladder velocity (docs/ladders.md). The part of
+	/// <paramref name="wishVelocity"/> that points into the ladder face is turned
+	/// into movement up the ladder plane (away from the face: down); the rest is
+	/// kept as sideways movement along the ladder.
+	/// </summary>
+	/// <param name="wishVelocity">View forward × forward speed + view right × side speed, pitch included.</param>
+	/// <param name="ladderNormal">Unit normal of the ladder face, pointing toward the player. Must not be vertical.</param>
+	/// <param name="onFloor">Standing on the floor: backing away from the ladder then also pushes off it.</param>
+	/// <param name="pushOffSpeed">Speed added away from the ladder when backing off it on the floor.</param>
+	public static Vector3 ClimbVelocity(Vector3 wishVelocity, Vector3 ladderNormal, bool onFloor, float pushOffSpeed)
+	{
+		if (wishVelocity.LengthSquared() < 1e-8f)
+			return Vector3.Zero;
+
+		float intoFace = wishVelocity.Dot(ladderNormal);
+		Vector3 lateral = wishVelocity - ladderNormal * intoFace;
+		// "Up" projected into the ladder plane: straight up for a vertical ladder.
+		Vector3 ladderUp = (Vector3.Up - ladderNormal * ladderNormal.Y).Normalized();
+		Vector3 velocity = lateral - ladderUp * intoFace;
+
+		if (onFloor && intoFace > 0f)
+			velocity += ladderNormal * pushOffSpeed;
+
+		return velocity;
+	}
+
 	/// <summary>Clamps horizontal speed to <paramref name="maxSpeed"/>, keeping vertical velocity.</summary>
 	public static Vector3 ClampHorizontal(Vector3 velocity, float maxSpeed)
 	{

@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Shader" path="res://Shaders/grid.gdshader" id="1_grid"]
 [ext_resource type="PackedScene" path="res://Scenes/Player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://Scripts/World/Ladder.cs" id="3_ladder"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 
@@ -83,6 +84,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.45, 0)
 size = Vector3(3, 0.5, 8)
 material = SubResource("ShaderMaterial_block")
 
+[node name="LadderTower" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.5, 10)
+size = Vector3(6, 5, 6)
+material = SubResource("ShaderMaterial_block")
+
+[node name="TowerLadder" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 6.95)
+script = ExtResource("3_ladder")
+Height = 5.0
+
+[node name="FreeLadder" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 10)
+script = ExtResource("3_ladder")
+Height = 3.0
+
 [node name="Player" parent="." node_paths=PackedStringArray("SpeedLabel") instance=ExtResource("2_player")]
 SpeedLabel = NodePath("../HUD/SpeedLabel")
 
@@ -108,8 +124,9 @@ horizontal_alignment = 1
 offset_left = 16.0
 offset_top = 12.0
 offset_right = 520.0
-offset_bottom = 120.0
+offset_bottom = 155.0
 text = "WASD move · Space / wheel-down jump · Ctrl crouch · Esc release mouse
 Strafe jump: in air hold only A or D and turn the mouse the same way
-Crouch jump: jump, then crouch in the air to reach higher ledges"
+Crouch jump: jump, then crouch in the air to reach higher ledges
+Ladder: walk into it, look up or down to climb, jump to let go"
 label_settings = SubResource("LabelSettings_hud")
