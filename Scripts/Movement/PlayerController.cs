@@ -1,11 +1,13 @@
 using Godot;
+using Godot.Collections;
 using Movement.Core;
 
 namespace Movement.Player;
 
 /// <summary>
 /// First-person controller with Source-style ground and air movement,
-/// allowing strafe jumping and bunny hopping (docs/strafe-jumping-spec.md).
+/// allowing strafe jumping and bunny hopping (docs/strafe-jumping-spec.md)
+/// and Source-style crouching, including crouch jumps (docs/crouching.md).
 ///
 /// Units are metres. Source units convert at 1 m ≈ 39.37 u; the defaults
 /// mirror CS:S values (250 u/s run speed, 30 u/s air wish cap, 800 u/s² gravity).
@@ -39,6 +41,18 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>If &gt; 0, horizontal speed is clamped to this × MaxGroundSpeed on each jump. 0 = unlimited.</summary>
 	[Export] public float BhopSpeedCapFactor = 0f;
 
+	/// <summary>Hull height while crouched. 36 u.</summary>
+	[ExportGroup("Crouch")]
+	[Export] public float CrouchHullHeight = 0.91f;
+	/// <summary>Eye height while crouched. 28 u.</summary>
+	[Export] public float CrouchEyeHeight = 0.71f;
+	/// <summary>Ground wish speed is multiplied by this while crouched. Air movement is unaffected.</summary>
+	[Export] public float CrouchSpeedFactor = 0.333f;
+	/// <summary>Seconds for the view to move between standing and crouched eye height. 0 = instant.</summary>
+	[Export] public float CrouchViewTime = 0.15f;
+	/// <summary>Collision shape that is resized when crouching. Must hold a BoxShape3D.</summary>
+	[Export] public CollisionShape3D? Hull;
+
 	/// <summary>Degrees per mouse pixel, like Source's sensitivity × m_yaw (0.022).</summary>
 	[ExportGroup("View")]
 	[Export] public float Sensitivity = 2.0f;
@@ -52,6 +66,22 @@ public partial class PlayerController : CharacterBody3D
 	private float _pitch;
 	private float _jumpBuffer;
 
+	/// <summary>Shrinks the stand-up probe so touching floors and walls do not count as blocking.</summary>
+	private const float ProbeSkin = 0.01f;
+
+	private BoxShape3D? _standShape;
+	private BoxShape3D? _crouchShape;
+	private BoxShape3D? _standProbe;
+	/// <summary>Eye height above the body origin, at the end of the current and the previous tick.</summary>
+	private float _viewOffset;
+	private float _prevViewOffset;
+
+	public bool IsCrouched { get; private set; }
+
+	private float StandHullHeight => _standShape?.Size.Y ?? 0f;
+	/// <summary>How far the feet move when crouching or standing up in the air.</summary>
+	private float HullDelta => StandHullHeight - CrouchHullHeight;
+
 	/// <summary>Horizontal speed in m/s.</summary>
 	public float HorizontalSpeed => new Vector2(Velocity.X, Velocity.Z).Length();
 
@@ -59,6 +89,20 @@ public partial class PlayerController : CharacterBody3D
 	{
 		_yaw = Rotation.Y;
 		Rotation = Vector3.Zero; // The body never rotates; yaw only affects wishDir and the camera.
+
+		if (Hull?.Shape is BoxShape3D box)
+		{
+			_standShape = new BoxShape3D { Size = box.Size };
+			_crouchShape = new BoxShape3D { Size = new Vector3(box.Size.X, CrouchHullHeight, box.Size.Z) };
+			_standProbe = new BoxShape3D { Size = box.Size - Vector3.One * (2f * ProbeSkin) };
+			ApplyHull();
+		}
+		else
+		{
+			GD.PushWarning($"{Name}: Hull must be a CollisionShape3D with a BoxShape3D; crouching is disabled.");
+		}
+
+		_viewOffset = _prevViewOffset = EyeHeight;
 
 		if (Camera != null)
 		{
@@ -98,6 +142,15 @@ public partial class PlayerController : CharacterBody3D
 	public override void _PhysicsProcess(double delta)
 	{
 		float dt = (float)delta;
+		_prevViewOffset = _viewOffset;
+
+		// Grounded state as of the start of this tick (result of last MoveAndSlide).
+		bool grounded = IsOnFloor();
+
+		// 0. Crouch first, so this tick already moves with the new hull and speed.
+		UpdateCrouch(Input.IsActionPressed("crouch"), grounded);
+		UpdateViewOffset(dt);
+
 		Vector3 velocity = Velocity;
 
 		// 1. Wish direction from view yaw only (horizontal plane), spec §4 step 1.
@@ -106,9 +159,6 @@ public partial class PlayerController : CharacterBody3D
 		Vector3 wish = yawBasis * new Vector3(input.X, 0f, input.Y);
 		float wishSpeed = Mathf.Min(wish.Length(), 1f) * MaxGroundSpeed;
 		Vector3 wishDir = wish.LengthSquared() > 0f ? wish.Normalized() : Vector3.Zero;
-
-		// Grounded state as of the start of this tick (result of last MoveAndSlide).
-		bool grounded = IsOnFloor();
 
 		// 2. Jump first: jumping on the landing tick skips friction entirely (spec §7).
 		bool wantJump = _jumpBuffer > 0f || (AutoHop && Input.IsActionPressed("jump"));
@@ -125,9 +175,10 @@ public partial class PlayerController : CharacterBody3D
 
 		if (grounded)
 		{
-			// 3a. Ground: friction, then accelerate up to MaxGroundSpeed.
+			// 3a. Ground: friction, then accelerate up to MaxGroundSpeed (reduced while crouched).
+			float groundWishSpeed = IsCrouched ? wishSpeed * CrouchSpeedFactor : wishSpeed;
 			velocity = MovementMath.ApplyFriction(velocity, GroundFriction, StopSpeed, dt);
-			velocity = MovementMath.Accelerate(velocity, wishDir, wishSpeed, wishSpeed, GroundAccel, dt);
+			velocity = MovementMath.Accelerate(velocity, wishDir, groundWishSpeed, groundWishSpeed, GroundAccel, dt);
 		}
 		else
 		{
@@ -143,11 +194,89 @@ public partial class PlayerController : CharacterBody3D
 		MoveAndSlide();
 	}
 
+	/// <summary>
+	/// Source-style ducking. On the ground the head comes down; in the air the feet
+	/// come up instead, which is what makes crouch jumps reach higher ledges.
+	/// Standing up needs room for the standing hull, otherwise the player stays crouched.
+	/// </summary>
+	private void UpdateCrouch(bool wantCrouch, bool grounded)
+	{
+		if (_standShape == null)
+			return;
+
+		if (wantCrouch && !IsCrouched)
+		{
+			// The crouched hull lies inside the standing one, so this never needs a collision check.
+			SetCrouched(true, grounded ? 0f : HullDelta);
+		}
+		else if (!wantCrouch && IsCrouched)
+		{
+			// In the air the feet go back down; the head never rises there, otherwise
+			// toggling crouch in mid-air would climb without limit. Near the ground this
+			// fails and the player stands up after landing instead.
+			float shift = grounded ? 0f : -HullDelta;
+			if (StandingHullFits(shift))
+				SetCrouched(false, shift);
+		}
+	}
+
+	private void SetCrouched(bool crouched, float originShift)
+	{
+		IsCrouched = crouched;
+		ApplyHull();
+
+		if (originShift != 0f)
+		{
+			// Keep the eye where it is in the world; the view offset then eases to its target.
+			Position += Vector3.Up * originShift;
+			_viewOffset -= originShift;
+		}
+	}
+
+	private void ApplyHull()
+	{
+		if (Hull == null || _standShape == null || _crouchShape == null)
+			return;
+
+		BoxShape3D shape = IsCrouched ? _crouchShape : _standShape;
+		Hull.Shape = shape;
+		Hull.Position = new Vector3(0f, shape.Size.Y * 0.5f, 0f);
+	}
+
+	/// <summary>Whether the standing hull fits with the origin moved up by <paramref name="originShift"/>.</summary>
+	private bool StandingHullFits(float originShift)
+	{
+		var query = new PhysicsShapeQueryParameters3D
+		{
+			Shape = _standProbe,
+			Transform = new Transform3D(Basis.Identity, GlobalPosition + Vector3.Up * (originShift + StandHullHeight * 0.5f)),
+			CollisionMask = CollisionMask,
+			Exclude = new Array<Rid> { GetRid() },
+		};
+		return GetWorld3D().DirectSpaceState.IntersectShape(query, 1).Count == 0;
+	}
+
+	private void UpdateViewOffset(float dt)
+	{
+		float target = IsCrouched ? CrouchEyeHeight : EyeHeight;
+		if (CrouchViewTime <= 0f)
+		{
+			_viewOffset = target;
+			return;
+		}
+
+		float rate = Mathf.Abs(EyeHeight - CrouchEyeHeight) / CrouchViewTime;
+		_viewOffset = Mathf.MoveToward(_viewOffset, target, rate * dt);
+	}
+
 	public override void _Process(double delta)
 	{
 		if (Camera != null)
 		{
-			Vector3 origin = GetGlobalTransformInterpolated().Origin + Vector3.Up * EyeHeight;
+			// The view offset is a physics-tick value, so it is interpolated the same way as the body.
+			float fraction = (float)Engine.GetPhysicsInterpolationFraction();
+			float viewOffset = Mathf.Lerp(_prevViewOffset, _viewOffset, fraction);
+			Vector3 origin = GetGlobalTransformInterpolated().Origin + Vector3.Up * viewOffset;
 			Camera.GlobalTransform = new Transform3D(Basis.FromEuler(new Vector3(_pitch, _yaw, 0f)), origin);
 		}
 

@@ -5,9 +5,10 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_hull"]
 size = Vector3(0.81, 1.83, 0.81)
 
-[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("Camera")]
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("Hull", "Camera")]
 floor_snap_length = 0.2
 script = ExtResource("1_ctrl")
+Hull = NodePath("CollisionShape3D")
 Camera = NodePath("Camera3D")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

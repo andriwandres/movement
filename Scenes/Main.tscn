@@ -68,6 +68,21 @@ transform = Transform3D(1, 0, 0, 0, 0.9397, 0.342, 0, -0.342, 0.9397, -6, 1.2, -
 size = Vector3(6, 0.5, 12)
 material = SubResource("ShaderMaterial_block")
 
+[node name="CrouchTunnelLeft" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.75, 0.85, 0)
+size = Vector3(0.5, 1.7, 8)
+material = SubResource("ShaderMaterial_block")
+
+[node name="CrouchTunnelRight" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.25, 0.85, 0)
+size = Vector3(0.5, 1.7, 8)
+material = SubResource("ShaderMaterial_block")
+
+[node name="CrouchTunnelRoof" type="CSGBox3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.45, 0)
+size = Vector3(3, 0.5, 8)
+material = SubResource("ShaderMaterial_block")
+
 [node name="Player" parent="." node_paths=PackedStringArray("SpeedLabel") instance=ExtResource("2_player")]
 SpeedLabel = NodePath("../HUD/SpeedLabel")
 
@@ -94,6 +109,7 @@ offset_left = 16.0
 offset_top = 12.0
 offset_right = 520.0
 offset_bottom = 120.0
-text = "WASD move · Space / wheel-down jump · Esc release mouse
-Strafe jump: in air hold only A or D and turn the mouse the same way"
+text = "WASD move · Space / wheel-down jump · Ctrl crouch · Esc release mouse
+Strafe jump: in air hold only A or D and turn the mouse the same way
+Crouch jump: jump, then crouch in the air to reach higher ledges"
 label_settings = SubResource("LabelSettings_hud")
