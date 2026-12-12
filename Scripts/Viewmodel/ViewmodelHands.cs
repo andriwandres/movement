@@ -9,7 +9,7 @@ namespace Movement.Viewmodel;
 /// The player's first-person hands (docs/hands.md). Child of the player's camera.
 ///
 /// The <c>AnimationPlayer</c> poses the hands in camera space and curls the fingers. While
-/// vaulting or climbing a ladder it also animates <see cref="PlantWeight"/>, which moves the hands
+/// vaulting, climbing a ladder or crawling it also animates <see cref="PlantWeight"/>, which moves the hands
 /// from that pose to where they hold on in the world (the <c>LeftPlant</c> and <c>RightPlant</c>
 /// markers, placed by <c>PlantFrame</c> on the obstacle's edge or on the ladder), so they stay
 /// put while the body moves past them. Each arm runs from its wrist to a fixed shoulder point behind the camera.
@@ -19,6 +19,7 @@ public partial class ViewmodelHands : Node3D
 	public const string IdleAnimation = "idle";
 	public const string VaultAnimation = "vault";
 	public const string ClimbAnimation = "climb";
+	public const string CrawlAnimation = "crawl";
 	public const string BackflipAnimation = "backflip";
 	public const string FrontflipAnimation = "frontflip";
 	public const string SideflipRightAnimation = "sideflip_right";
@@ -38,6 +39,22 @@ public partial class ViewmodelHands : Node3D
 	[Export] public float ClimbEyeHeight = 0.45f;
 	/// <summary>Seconds to blend the hands onto a ladder when grabbing it, and back when letting go.</summary>
 	[Export] public float ClimbBlendTime = 0.15f;
+	/// <summary>Distance crawled forward or back in one cycle of the crawl animation, in which each hand steps once.</summary>
+	[Export] public float CrawlStride = 0.7f;
+	/// <summary>Distance crawled sideways in one cycle; shorter, so the hands do not cross.</summary>
+	[Export] public float CrawlSideStride = 0.4f;
+	/// <summary>Horizontal distance from the camera to the point the wrists step around, ahead of it.</summary>
+	[Export] public float CrawlReach = 0.65f;
+	/// <summary>Distance of each wrist's resting point from the view's centre line.</summary>
+	[Export] public float CrawlHandSpacing = 0.22f;
+	/// <summary>How high a hand lifts off the floor midway through a step.</summary>
+	[Export] public float CrawlLift = 0.06f;
+	/// <summary>Turning the view by one radian counts as crawling this far, so the hands shuffle round when turning on the spot.</summary>
+	[Export] public float CrawlTurnRadius = 0.4f;
+	/// <summary>After stopping, a hand in the air is put down within this many seconds.</summary>
+	[Export] public float CrawlSettleTime = 0.15f;
+	/// <summary>Seconds to blend the hands down onto the floor when starting to crawl, and back when stopping.</summary>
+	[Export] public float CrawlBlendTime = 0.2f;
 	/// <summary>Camera-space shoulder points the arms reach back to; behind and below the view.</summary>
 	[Export] public Vector3 LeftShoulder = new(-0.2f, -0.3f, 0.15f);
 	[Export] public Vector3 RightShoulder = new(0.2f, -0.3f, 0.15f);
@@ -54,14 +71,48 @@ public partial class ViewmodelHands : Node3D
 	/// </summary>
 	private const float LastHoldPhase = 0.45f;
 
+	/// <summary>Share of a crawl cycle a hand takes to step; the left hand starts half a cycle after the right. Must match <c>CRAWL_REACH</c> in the generator.</summary>
+	private const float CrawlStepPhase = 0.35f;
+	/// <summary>Height of a wrist flat on the floor above it, as for the vault plant.</summary>
+	private const float CrawlWristHeight = 0.017f;
+	/// <summary>Planted hands turn their fingers outward by this many degrees.</summary>
+	private const float CrawlFingerTurn = 16f;
+	/// <summary>Heel lift (fingers tilting down) midway through a step, in degrees.</summary>
+	private const float CrawlStepTilt = 20f;
+	/// <summary>From the wrist to the fingertips; kept clear of walls in front of a hand.</summary>
+	private const float CrawlHandLength = 0.17f;
+	/// <summary>Below this speed (m/s) the player counts as stopped and a hand in the air is put down.</summary>
+	private const float CrawlStopSpeed = 0.05f;
+
 	private AnimationPlayer _animation = null!;
 	private Node3D _plantFrame = null!;
 	private Side _left;
 	private Side _right;
-	/// <summary>While letting go of a ladder: where the hands held on, kept while they blend back.</summary>
+	/// <summary>While letting go of a ladder or the floor: where the hands held on, kept while they blend back.</summary>
 	private (Transform3D Left, Transform3D Right)? _letGo;
 
+	/// <summary>Cycles of the crawl animation so far, from the distance crawled and turned.</summary>
+	private double _crawlCycles;
+	private Vector3 _crawlLastPosition;
+	private float _crawlLastYaw;
+	private readonly CrawlHand _crawlLeft = new(-1f, 0.5f);
+	private readonly CrawlHand _crawlRight = new(1f, 0f);
+
 	private readonly record struct Side(Node3D Hand, Node3D Plant, Node3D Arm, Node3D Sleeve);
+
+	/// <summary>One hand crawling: where it rests on the floor, and where its current step started.</summary>
+	private sealed class CrawlHand(float sign, float start)
+	{
+		/// <summary>1 for the right hand, −1 for the left.</summary>
+		public readonly float Sign = sign;
+		/// <summary>Time in the crawl cycle at which this hand starts its step.</summary>
+		public readonly float Start = start;
+		public Transform3D Planted;
+		public Transform3D From;
+		public bool Stepping;
+		/// <summary>The cycle (counted from <see cref="Start"/>) at the last update.</summary>
+		public long Cycle;
+	}
 
 	public override void _Ready()
 	{
@@ -139,21 +190,32 @@ public partial class ViewmodelHands : Node3D
 	{
 		// Runs after the player's _Process has moved the camera for this frame.
 		Ladder? ladder = Player is { IsVaulting: false } ? Player.CurrentLadder : null;
-		bool climbing = _animation.CurrentAnimation == ClimbAnimation;
-		if (ladder != null && !climbing)
+		bool crawl = ladder == null && Player is { IsCrawling: true, IsVaulting: false, IsFlipping: false };
+		string current = _animation.CurrentAnimation;
+		if (ladder != null && current != ClimbAnimation)
 		{
 			_letGo = null;
 			_animation.Play(ClimbAnimation, customBlend: ClimbBlendTime);
 		}
-		else if (ladder == null && climbing)
+		else if (crawl && current != CrawlAnimation)
+		{
+			_letGo = null;
+			StartCrawl();
+			_animation.Play(CrawlAnimation, customBlend: CrawlBlendTime);
+		}
+		else if (ladder == null && !crawl && current is ClimbAnimation or CrawlAnimation)
 		{
 			_letGo = (_left.Plant.GlobalTransform, _right.Plant.GlobalTransform);
-			_animation.Play(IdleAnimation, customBlend: ClimbBlendTime);
+			_animation.Play(IdleAnimation, customBlend: current == ClimbAnimation ? ClimbBlendTime : CrawlBlendTime);
 		}
 
 		if (ladder != null)
 		{
 			Climb(ladder, Player!.LadderNormal, delta);
+		}
+		else if (crawl)
+		{
+			Crawl(delta);
 		}
 		else
 		{
@@ -162,7 +224,7 @@ public partial class ViewmodelHands : Node3D
 				step = Math.Clamp(PlantHoldTime - _animation.CurrentAnimationPosition, 0.0, delta);
 			_animation.Advance(step);
 
-			// The climb animation fading out would keep climbing; hold the hands where they let go instead.
+			// The climb or crawl animation fading out would keep going; hold the hands where they let go instead.
 			if (_letGo is { } held && PlantWeight > 0f)
 			{
 				_left.Plant.GlobalTransform = held.Left;
@@ -232,6 +294,154 @@ public partial class ViewmodelHands : Node3D
 				plant.Position = position;
 			}
 		}
+	}
+
+	/// <summary>Puts the hands down on the floor where they would be at this point of a stride in the crawl's direction.</summary>
+	private void StartCrawl()
+	{
+		// Just before the right hand's step, so the hands start moving straight away.
+		_crawlCycles = 0.9;
+		_crawlLastPosition = GlobalPosition;
+		_crawlLastYaw = Player!.ViewYaw;
+		(Vector3 dir, float stride) = CrawlDirection();
+		foreach (CrawlHand hand in new[] { _crawlRight, _crawlLeft })
+		{
+			double cycles = _crawlCycles - hand.Start;
+			hand.Cycle = (long)Math.Floor(cycles);
+			// A planted hand lands CrawlLead ahead of its rest point and falls behind as the body moves on.
+			float along = CrawlLead(stride) - (float)(cycles - hand.Cycle - CrawlStepPhase) * stride;
+			hand.Planted = CrawlRest(hand, dir * along);
+			hand.Stepping = false;
+		}
+	}
+
+	/// <summary>
+	/// Advances the crawl by the distance moved and the angle turned since the last frame, sets the
+	/// crawl animation (the fingers) to that point of the cycle, and steps the hands along the floor.
+	/// </summary>
+	private void Crawl(double delta)
+	{
+		float yaw = Player!.ViewYaw;
+		Vector3 moved = GlobalPosition - _crawlLastPosition;
+		moved.Y = 0f;
+		float turned = Mathf.Abs(Mathf.AngleDifference(_crawlLastYaw, yaw));
+		_crawlLastPosition = GlobalPosition;
+		_crawlLastYaw = yaw;
+
+		(Vector3 dir, float stride) = CrawlDirection();
+		double advance = moved.Length() / stride + turned * CrawlTurnRadius / CrawlStride;
+		if (dir == Vector3.Zero && turned < 1e-4f)
+		{
+			// Stopped: a hand in the air is put down, then both hold still.
+			double cycle = Math.Floor(_crawlCycles);
+			double phase = _crawlCycles - cycle;
+			const double margin = 0.02;
+			double rest = phase < CrawlStepPhase ? CrawlStepPhase + margin
+				: phase is >= 0.5 and < 0.5 + CrawlStepPhase ? 0.5 + CrawlStepPhase + margin
+				: phase;
+			advance = Math.Min(rest - phase, delta * CrawlStepPhase / Math.Max(CrawlSettleTime, 0.01f));
+		}
+		_crawlCycles += advance;
+
+		// Sets the time to the phase, but advances by delta from just before it, so a blend onto
+		// the floor keeps going while the player keeps still.
+		double length = _animation.CurrentAnimationLength;
+		double time = Mathf.PosMod(_crawlCycles, 1.0) * length;
+		_animation.Seek(Mathf.PosMod(time - delta, length), update: false);
+		_animation.Advance(delta);
+
+		Vector3 lead = dir * CrawlLead(stride);
+		CrawlStep(_crawlRight, _right, lead);
+		CrawlStep(_crawlLeft, _left, lead);
+	}
+
+	/// <summary>
+	/// Places one crawling hand: on the floor where it last landed, or, during its step, lifted on the
+	/// way from there to its rest point shifted by <paramref name="lead"/>.
+	/// </summary>
+	private void CrawlStep(CrawlHand hand, in Side side, Vector3 lead)
+	{
+		double cycles = _crawlCycles - hand.Start;
+		long cycle = (long)Math.Floor(cycles);
+		float phase = (float)(cycles - cycle);
+		bool stepping = phase < CrawlStepPhase;
+		// A step ends when its phase is over; a frame long enough to skip a whole step still lands the hand.
+		bool landed = hand.Stepping ? !stepping || cycle != hand.Cycle : !stepping && cycle != hand.Cycle;
+		bool lifted = stepping && (!hand.Stepping || cycle != hand.Cycle);
+
+		Transform3D target = stepping || landed ? CrawlRest(hand, lead) : hand.Planted;
+		if (landed)
+			hand.Planted = target;
+		if (lifted)
+			hand.From = hand.Planted;
+		hand.Stepping = stepping;
+		hand.Cycle = cycle;
+
+		if (!stepping)
+		{
+			side.Plant.GlobalTransform = hand.Planted;
+			return;
+		}
+
+		float t = phase / CrawlStepPhase;
+		float eased = Mathf.SmoothStep(0f, 1f, t);
+		float arc = Mathf.Sin(Mathf.Pi * t);
+		Vector3 position = hand.From.Origin.Lerp(target.Origin, eased) + Vector3.Up * (CrawlLift * arc);
+		// The heel comes up first, tilting the fingers down.
+		Basis basis = hand.From.Basis.Slerp(target.Basis, eased) * new Basis(Vector3.Right, Mathf.DegToRad(-CrawlStepTilt * arc));
+		side.Plant.GlobalTransform = new Transform3D(basis, position);
+	}
+
+	/// <summary>How far ahead of its rest point a hand lands: it then falls as far behind before its next step.</summary>
+	private static float CrawlLead(float stride) => stride * (1f - CrawlStepPhase) * 0.5f;
+
+	/// <summary>
+	/// The horizontal direction the player is crawling in (zero when still), and the distance crawled
+	/// that way per cycle: <see cref="CrawlStride"/> forward or back, <see cref="CrawlSideStride"/> sideways, in between diagonally.
+	/// </summary>
+	private (Vector3 Dir, float Stride) CrawlDirection()
+	{
+		Vector3 velocity = Player!.Velocity;
+		velocity.Y = 0f;
+		float speed = velocity.Length();
+		if (speed < CrawlStopSpeed)
+			return (Vector3.Zero, CrawlStride);
+
+		Vector3 dir = velocity / speed;
+		var yaw = new Basis(Vector3.Up, Player.ViewYaw);
+		float forward = dir.Dot(-yaw.Z) / CrawlStride;
+		float side = dir.Dot(yaw.X) / CrawlSideStride;
+		return (dir, 1f / Mathf.Sqrt(forward * forward + side * side));
+	}
+
+	/// <summary>
+	/// Where a hand rests flat on the floor: <see cref="CrawlReach"/> ahead of the camera and
+	/// <see cref="CrawlHandSpacing"/> to its side, shifted by <paramref name="offset"/>, fingers along
+	/// the view and turned outward, and pulled back from a wall in front of the fingers.
+	/// </summary>
+	private Transform3D CrawlRest(CrawlHand hand, Vector3 offset)
+	{
+		var yaw = new Basis(Vector3.Up, Player!.ViewYaw);
+		Vector3 camera = GlobalPosition;
+		Vector3 point = camera - yaw.Z * CrawlReach + yaw.X * (hand.Sign * CrawlHandSpacing) + offset;
+		PhysicsDirectSpaceState3D space = GetWorld3D().DirectSpaceState;
+		var exclude = new Godot.Collections.Array<Rid> { Player.GetRid() };
+
+		// The floor under the hand; the player's feet if there is none.
+		float feet = Player.GlobalPosition.Y;
+		var down = PhysicsRayQueryParameters3D.Create(
+			new Vector3(point.X, feet + 0.4f, point.Z), new Vector3(point.X, feet - 0.5f, point.Z), Player.CollisionMask, exclude);
+		Godot.Collections.Dictionary floor = space.IntersectRay(down);
+		point.Y = (floor.Count > 0 ? ((Vector3)floor["position"]).Y : feet) + CrawlWristHeight;
+
+		Basis basis = yaw * new Basis(Vector3.Up, Mathf.DegToRad(-CrawlFingerTurn * hand.Sign));
+		Vector3 tip = point + basis * Vector3.Forward * CrawlHandLength;
+		var ahead = PhysicsRayQueryParameters3D.Create(new Vector3(camera.X, point.Y, camera.Z), tip, Player.CollisionMask, exclude);
+		Godot.Collections.Dictionary wall = space.IntersectRay(ahead);
+		if (wall.Count > 0)
+			point -= tip - (Vector3)wall["position"];
+
+		return new Transform3D(basis, point);
 	}
 
 	private void Place(in Side side, Vector3 shoulder)

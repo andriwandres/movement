@@ -1,5 +1,5 @@
 # Builds the first-person hands asset, res://Scenes/Hands.tscn (docs/hands.md):
-# both hands and forearms from primitive meshes, jointed fingers, and the idle, vault and climb animations.
+# both hands and forearms from primitive meshes, jointed fingers, and their animations.
 #
 # Run from the project folder after building the C# project:
 #   godot --headless --script res://Tools/build_hands.gd
@@ -118,6 +118,25 @@ const RUNG_IN_HAND := Vector3(0, -0.036, -0.078)
 ## Distance from the camera to the rungs while climbing; only for the camera-space stand-in keys.
 const CLIMB_RUNG_DISTANCE := 0.455
 
+## Crawling, hand over hand along the floor. ViewmodelHands moves the hands in the world and sets the
+## time from the distance crawled; one cycle is one stride, in which the right hand steps during the
+## first CRAWL_REACH of the cycle and the left from half a cycle on. Must match ViewmodelHands.CrawlStepPhase.
+const CRAWL_REACH := 0.35
+## Lifted off the floor during a step: fingers loosely curled, slightly spread.
+const LIFTED := {
+	"Index": [Vector2(-14, 5), -16, -8],
+	"Middle": [Vector2(-16, 0), -18, -9],
+	"Ring": [Vector2(-18, -5), -20, -10],
+	"Pinky": [Vector2(-20, -10), -20, -10],
+	"Thumb": [Vector3(-12, 40, -20), -8, -10],
+}
+## Camera-space stand-in for a crawling stride (only seen in the editor and while blending in):
+## a hand on the floor ahead of a crouched camera, moving CRAWL_STAND_IN_STRIDE per cycle.
+const CRAWL_STAND_IN := Vector3(0.22, -0.69, -0.65)
+const CRAWL_STAND_IN_STRIDE := 0.7
+## Flat on the floor, fingers turned outward like the vault plant.
+const CRAWL_ROT := Vector3(0, -16, 0)
+
 var hands: Node3D
 var _mats := {}
 
@@ -146,6 +165,7 @@ func _initialize() -> void:
 	library.add_animation("idle", _idle_animation())
 	library.add_animation("vault", _vault_animation())
 	library.add_animation("climb", _climb_animation())
+	library.add_animation("crawl", _crawl_animation())
 	library.add_animation("backflip", _backflip_animation())
 	library.add_animation("frontflip", _frontflip_animation())
 	library.add_animation("sideflip_right", _sideflip_animation("Right"))
@@ -636,6 +656,42 @@ func _climb_animation() -> Animation:
 	for track in anim.get_track_count():
 		if str(anim.track_get_path(track)).begins_with("PlantFrame"):
 			anim.track_set_interpolation_loop_wrap(track, false)
+
+	_weight_track(anim, [[0.0, 1.0]])
+	return anim
+
+
+## One crawling stride. The hands' world positions come from ViewmodelHands (PlantWeight is 1);
+## this keys the fingers lifting off and flattening again, and a camera-space stand-in for the editor.
+func _crawl_animation() -> Animation:
+	var anim := Animation.new()
+	anim.length = 1.0
+	anim.loop_mode = Animation.LOOP_LINEAR
+	# Planted hands stay put while the camera moves on, so a hand lands lead ahead of its rest point
+	# and lifts again lead behind it.
+	var lead := CRAWL_STAND_IN_STRIDE * (1.0 - CRAWL_REACH) * 0.5
+	var r := CRAWL_REACH
+
+	for side in ["Right", "Left"]:
+		var s := 1.0 if side == "Right" else -1.0
+		var start := 0.0 if side == "Right" else 0.5
+		var behind := CRAWL_STAND_IN + Vector3(0, 0, lead)
+		var ahead := CRAWL_STAND_IN + Vector3(0, 0, -lead)
+		var lifted := CRAWL_STAND_IN + Vector3(0, 0.06, 0)
+		var tilted := CRAWL_ROT + Vector3(-20, 0, 0)
+		var hand_keys: Array
+		var finger_keys: Array
+		if side == "Right":
+			hand_keys = [[0.0, behind, CRAWL_ROT], [r * 0.5, lifted, tilted], [r, ahead, CRAWL_ROT], [1.0, behind, CRAWL_ROT]]
+			finger_keys = [[0.0, FLAT], [r * 0.25, LIFTED], [r * 0.75, LIFTED], [r, FLAT], [1.0, FLAT]]
+		else:
+			# Half a cycle behind: planted, lifting at 0.5.
+			var mid := CRAWL_STAND_IN + Vector3(0, 0, (start - r) * CRAWL_STAND_IN_STRIDE - lead)
+			hand_keys = [[0.0, mid, CRAWL_ROT], [start, behind, CRAWL_ROT], [start + r * 0.5, lifted, tilted],
+				[start + r, ahead, CRAWL_ROT], [1.0, mid, CRAWL_ROT]]
+			finger_keys = [[0.0, FLAT], [start, FLAT], [start + r * 0.25, LIFTED], [start + r * 0.75, LIFTED],
+				[start + r, FLAT], [1.0, FLAT]]
+		_add_hand_tracks(anim, side, s, 0.0, hand_keys, finger_keys, [])
 
 	_weight_track(anim, [[0.0, 1.0]])
 	return anim

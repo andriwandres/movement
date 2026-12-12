@@ -11,6 +11,8 @@ Hold `crouch` (Left Ctrl) to crouch. Behaviour follows Source-engine ducking.
 | `CrouchEyeHeight` | 0.71 m | 28 u |
 | `CrouchSpeedFactor` | 0.333 | `PLAYER_DUCKING_MULTIPLIER` |
 | `CrouchViewTime` | 0.15 s | (view smoothing only) |
+| `CrawlViewDip` | 20° | (view only) |
+| `CrawlDipTime` | 0.25 s | (view only) |
 
 ## Rules
 1. Crouch is resolved at the start of each physics tick, before jumping and acceleration.
@@ -26,6 +28,11 @@ Hold `crouch` (Left Ctrl) to crouch. Behaviour follows Source-engine ducking.
    jumping and bunny hopping work the same while crouched.
 6. The hull changes instantly; only the camera eases between eye heights over `CrouchViewTime`.
    When the body is moved by an air crouch, the eye keeps its world height.
+7. **Crawling.** Crouched on the ground with no room to stand up (whether or not crouch is held), off ladders
+   and not vaulting, the player is crawling (`IsCrawling`, checked after each tick's move). Movement is the same
+   as crouched; the hands crawl along the floor (docs/hands.md), and the view pitches down by `CrawlViewDip`,
+   easing in and out over `CrawlDipTime`, so they are seen. The aim is not changed. A vault dip at the same
+   time does not add to it; the larger one counts.
 
 ## Manual tests
 - [ ] Crouch on flat ground: view lowers smoothly, top speed drops to ≈ 83 u/s.
@@ -35,3 +42,4 @@ Hold `crouch` (Left Ctrl) to crouch. Behaviour follows Source-engine ducking.
 - [ ] Release crouch just before landing: player lands crouched, then stands.
 - [ ] Spamming crouch in mid-air does not gain height.
 - [ ] Bunny hop while holding crouch: air speed gain is unchanged.
+- [ ] Crouch in the open: no view dip. Crouch-walk into the crouch tunnel: the view dips while inside and comes back up on leaving it.

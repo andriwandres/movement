@@ -53,6 +53,10 @@ public partial class PlayerController : CharacterBody3D
 	[Export] public float CrouchSpeedFactor = 0.333f;
 	/// <summary>Seconds for the view to move between standing and crouched eye height. 0 = instant.</summary>
 	[Export] public float CrouchViewTime = 0.15f;
+	/// <summary>While crawling (<see cref="IsCrawling"/>) the view pitches down this far, so the hands on the floor are seen; the aim is unchanged.</summary>
+	[Export(PropertyHint.Range, "0,45,1")] public float CrawlViewDip = 20f;
+	/// <summary>Seconds for the crawl view dip to come in and to go again.</summary>
+	[Export] public float CrawlDipTime = 0.25f;
 	/// <summary>Collision shape that is resized when crouching. Must hold a BoxShape3D.</summary>
 	[Export] public CollisionShape3D? Hull;
 
@@ -197,6 +201,8 @@ public partial class PlayerController : CharacterBody3D
 	private float _vaultDipHold;
 	/// <summary>Least time the view dips for, from the start of a vault.</summary>
 	private const float MinVaultDipTime = 0.12f;
+	/// <summary>How far the view has dipped for crawling, 0 to 1; eased when applied.</summary>
+	private float _crawlDip;
 
 	/// <summary>The kinds of flip; more (front flips, …) are to follow.</summary>
 	public enum FlipKind { Back, Front, Right, Left }
@@ -219,6 +225,10 @@ public partial class PlayerController : CharacterBody3D
 	[Signal] public delegate void FlipStartedEventHandler(int kind, float windup, float duration);
 
 	public bool IsCrouched { get; private set; }
+	/// <summary>Crouched on the ground with no room to stand up: the hands crawl (docs/crouching.md).</summary>
+	public bool IsCrawling { get; private set; }
+	/// <summary>Yaw of the view, in radians; 0 looks along −Z.</summary>
+	public float ViewYaw => _yaw;
 	public bool IsOnLadder { get; private set; }
 	/// <summary>The ladder being climbed, while <see cref="IsOnLadder"/>.</summary>
 	public Ladder? CurrentLadder => IsOnLadder ? _ladder : null;
@@ -328,6 +338,9 @@ public partial class PlayerController : CharacterBody3D
 	public override void _PhysicsProcess(double delta)
 	{
 		PhysicsStep((float)delta);
+
+		// Checked after the move, so it holds for where the player now is.
+		IsCrawling = IsCrouched && !IsOnLadder && !IsVaulting && IsOnFloor() && !StandingHullFits(0f);
 
 		// Whether a jump press on the next tick would vault, for the HUD prompt.
 		CanVault = !IsVaulting && !IsOnLadder && IsOnFloor() && FindVault(out _);
@@ -918,8 +931,9 @@ public partial class PlayerController : CharacterBody3D
 			float fraction = (float)Engine.GetPhysicsInterpolationFraction();
 			float viewOffset = Mathf.Lerp(_prevViewOffset, _viewOffset, fraction);
 			Vector3 origin = GetGlobalTransformInterpolated().Origin + Vector3.Up * viewOffset;
-			// The vault dip only tilts the view; _pitch, the aim, is unchanged.
-			float pitch = Mathf.Max(_pitch - Mathf.DegToRad(VaultViewDip) * UpdateVaultDip((float)delta), Mathf.DegToRad(-89f));
+			// The vault and crawl dips only tilt the view; _pitch, the aim, is unchanged.
+			float dip = Mathf.Max(VaultViewDip * UpdateVaultDip((float)delta), CrawlViewDip * UpdateCrawlDip((float)delta));
+			float pitch = Mathf.Max(_pitch - Mathf.DegToRad(dip), Mathf.DegToRad(-89f));
 			(float flipPitch, float flipRoll) = UpdateFlipTurn((float)delta);
 			Basis view = Basis.FromEuler(new Vector3(pitch + flipPitch, _yaw, 0f));
 			// A side flip rolls about the horizontal view direction, wherever the player looks up or down.
@@ -950,5 +964,13 @@ public partial class PlayerController : CharacterBody3D
 		float time = dipping ? VaultDipInTime : VaultDipOutTime;
 		_vaultDip = time > 0f ? Mathf.MoveToward(_vaultDip, dipping ? 1f : 0f, dt / time) : (dipping ? 1f : 0f);
 		return Mathf.SmoothStep(0f, 1f, _vaultDip);
+	}
+
+	/// <summary>Moves the crawl dip toward full while crawling, otherwise back toward none. Returns the eased dip, 0 to 1.</summary>
+	private float UpdateCrawlDip(float dt)
+	{
+		float target = IsCrawling ? 1f : 0f;
+		_crawlDip = CrawlDipTime > 0f ? Mathf.MoveToward(_crawlDip, target, dt / CrawlDipTime) : target;
+		return Mathf.SmoothStep(0f, 1f, _crawlDip);
 	}
 }
