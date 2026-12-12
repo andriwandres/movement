@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Scripts/UI/MainMenu.cs" id="1_menu"]
+[ext_resource type="Script" path="res://Scripts/UI/MenuTitle.cs" id="2_title"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_title"]
 font_size = 128
@@ -95,11 +96,12 @@ gradient = SubResource("Gradient_shade")
 fill_from = Vector2(0, 0)
 fill_to = Vector2(0, 1)
 
-[node name="MainMenu" type="Node" node_paths=PackedStringArray("Camera", "Ui", "PlayButton", "QuitButton")]
+[node name="MainMenu" type="Node" node_paths=PackedStringArray("Camera", "Ui", "Title", "PlayButton", "QuitButton")]
 process_mode = 3
 script = ExtResource("1_menu")
 Camera = NodePath("Camera")
 Ui = NodePath("UI")
+Title = NodePath("UI/Root/Center/Title")
 PlayButton = NodePath("UI/Root/Center/Buttons/PlayButton")
 QuitButton = NodePath("UI/Root/Center/Buttons/QuitButton")
 
@@ -147,11 +149,11 @@ grow_vertical = 2
 theme_override_constants/separation = 48
 alignment = 1
 
-[node name="Title" type="Label" parent="UI/Root/Center"]
+[node name="Title" type="Control" parent="UI/Root/Center"]
 layout_mode = 2
-text = "Moveme'nt"
-label_settings = SubResource("LabelSettings_title")
-horizontal_alignment = 1
+mouse_filter = 2
+script = ExtResource("2_title")
+Style = SubResource("LabelSettings_title")
 
 [node name="Buttons" type="VBoxContainer" parent="UI/Root/Center"]
 layout_mode = 2

@@ -16,6 +16,8 @@ public partial class MainMenu : Node
 	[Export] public Camera3D? Camera;
 	/// <summary>The layer holding the menu's controls; shown only while the menu is open.</summary>
 	[Export] public CanvasLayer? Ui;
+	/// <summary>The heading; crashes "Move me not" into "Moveme'nt" when the game starts.</summary>
+	[Export] public MenuTitle? Title;
 	/// <summary>"Play" at the start, "Resume" after that.</summary>
 	[Export] public Button? PlayButton;
 	/// <summary>Shuts the game down; only shown once the game has started.</summary>
@@ -100,6 +102,8 @@ public partial class MainMenu : Node
 		}
 
 		HideOtherLayers();
+		if (!_started)
+			Title?.Play();
 		if (PlayButton != null)
 			PlayButton.Text = _started ? "Resume" : "Play";
 		if (QuitButton != null)
@@ -121,6 +125,7 @@ public partial class MainMenu : Node
 
 		if (Ui != null)
 			Ui.Visible = false;
+		Title?.Finish(); // Played only at the start; when the menu opens again it reads "Moveme'nt".
 		foreach (CanvasLayer layer in _hiddenLayers)
 		{
 			if (IsInstanceValid(layer))
