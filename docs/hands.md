@@ -33,6 +33,8 @@ This overwrites `Scenes/Hands.tscn`, including any changes made to it in the edi
 | `vault` | 0.55 s + plant | Hands reach out and go flat on the obstacle's top, the heels lift as they push off, then they swing back up into the idle pose. |
 | `climb` | 1 cycle, loops | Hand over hand up a ladder: each hand lets go of its rung, swings up and hooks over the rung a stride higher, the left half a cycle after the right, so a hand grabs every second rung climbed. Its time is set from the height climbed, not the clock. |
 
+| `backflip` | 0.75 s | Hands dip, swing up in front of the view with spread fingers, reach overhead, and come back (docs/flips.md). Played stretched to the flip's duration. |
+
 ## Rules
 1. **Idle.** The hands play `idle` whenever they are not vaulting or climbing.
 2. **Vault.** When a vault starts, the player's `VaultStarted` signal gives the point on the obstacle's top edge

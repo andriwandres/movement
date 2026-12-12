@@ -19,6 +19,7 @@ public partial class ViewmodelHands : Node3D
 	public const string IdleAnimation = "idle";
 	public const string VaultAnimation = "vault";
 	public const string ClimbAnimation = "climb";
+	public const string BackflipAnimation = "backflip";
 
 	/// <summary>Whose vaults and climbs to play; its <c>VaultStarted</c> signal starts the vault animation.</summary>
 	[Export] public PlayerController? Player;
@@ -75,13 +76,28 @@ public partial class ViewmodelHands : Node3D
 		_animation.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
 		_animation.AnimationFinished += name =>
 		{
-			if (name == VaultAnimation)
+			if (name == VaultAnimation || name == BackflipAnimation)
 				_animation.Play(IdleAnimation);
 		};
 		_animation.Play(IdleAnimation);
 
 		if (Player != null)
+		{
 			Player.VaultStarted += OnVaultStarted;
+			Player.FlipStarted += OnFlipStarted;
+		}
+	}
+
+	/// <summary>Plays the animation of the flip, stretched to take as long as the view's turn.</summary>
+	private void OnFlipStarted(int kind, float duration)
+	{
+		if ((PlayerController.FlipKind)kind != PlayerController.FlipKind.Back)
+			return;
+
+		_letGo = null;
+		float speed = (float)_animation.GetAnimation(BackflipAnimation).Length / Mathf.Max(duration, 0.01f);
+		_animation.Play(BackflipAnimation, customBlend: 0.05, customSpeed: speed);
+		_animation.Seek(0.0, update: true);
 	}
 
 	private Side GetSide(string side)

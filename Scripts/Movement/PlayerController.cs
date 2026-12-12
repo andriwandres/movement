@@ -104,6 +104,22 @@ public partial class PlayerController : CharacterBody3D
 	[Export] public float VaultDipInTime = 0.08f;
 	[Export] public float VaultDipOutTime = 0.3f;
 
+	/// <summary>Upward speed of a backflip. Slightly above a jump, so the flip fits in the air time.</summary>
+	[ExportGroup("Flip")]
+	[Export] public float BackflipUpSpeed = 8.2f;
+	/// <summary>Least speed away from the view direction after a backflip's launch; faster backwards momentum is kept. 0 = standing still lands on the same spot.</summary>
+	[Export] public float BackflipBackSpeed = 0f;
+	/// <summary>A backflip needs the speed along the view direction to be at most this: standing still, or moving backwards.</summary>
+	[Export] public float BackflipMaxForwardSpeed = 0.5f;
+	/// <summary>Seconds the view takes to turn a full backwards somersault.</summary>
+	[Export] public float BackflipDuration = 0.75f;
+	/// <summary>Seconds between pressing flip and the launch, while the hands swing back. Must match <c>FLIP_WINDUP</c> in the hands generator.</summary>
+	[Export] public float BackflipWindupTime = 0.35f;
+	/// <summary>How far the view sinks during the wind-up, like bending the knees. Only the view moves, not the hull.</summary>
+	[Export] public float BackflipDuckDepth = 0.3f;
+	/// <summary>Seconds for the view to spring back up after the launch.</summary>
+	[Export] public float BackflipDuckRecoverTime = 0.12f;
+
 	/// <summary>Degrees per mouse pixel, like Source's sensitivity × m_yaw (0.022).</summary>
 	[ExportGroup("View")]
 	[Export] public float Sensitivity = 2.0f;
@@ -165,6 +181,25 @@ public partial class PlayerController : CharacterBody3D
 	private float _vaultDipHold;
 	/// <summary>Least time the view dips for, from the start of a vault.</summary>
 	private const float MinVaultDipTime = 0.12f;
+
+	/// <summary>The kinds of flip; more (front flips, …) are to follow.</summary>
+	public enum FlipKind { Back }
+
+	/// <summary>Same buffering as jump, so a press between two physics ticks is not missed.</summary>
+	private float _flipBuffer;
+	/// <summary>Seconds into the current flip; only meaningful while <see cref="IsFlipping"/>.</summary>
+	private float _flipTime;
+	private FlipKind _flipKind;
+	/// <summary>Time left until the launch of a flip that is winding up; 0 when none is.</summary>
+	private float _windupLeft;
+	/// <summary>How far the view has sunk for the wind-up, 0 to 1; eased when applied.</summary>
+	private float _flipDuck;
+
+	/// <summary>A flip is turning the view. Ends after the flip's duration, or when a ladder is grabbed.</summary>
+	public bool IsFlipping { get; private set; }
+
+	/// <summary>A flip has started. <paramref name="duration"/> is how long it takes, for animations to match.</summary>
+	[Signal] public delegate void FlipStartedEventHandler(int kind, float duration);
 
 	public bool IsCrouched { get; private set; }
 	public bool IsOnLadder { get; private set; }
@@ -269,6 +304,8 @@ public partial class PlayerController : CharacterBody3D
 		// within one frame) are never missed between physics ticks.
 		if (@event.IsActionPressed("jump"))
 			_jumpBuffer = JumpBufferTime;
+		if (@event.IsActionPressed("flip"))
+			_flipBuffer = JumpBufferTime;
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -300,6 +337,8 @@ public partial class PlayerController : CharacterBody3D
 		Vector3 wishDir = wish.LengthSquared() > 0f ? wish.Normalized() : Vector3.Zero;
 
 		bool wantJump = _jumpBuffer > 0f || (AutoHop && Input.IsActionPressed("jump"));
+		bool wantFlip = _flipBuffer > 0f;
+		_flipBuffer = Mathf.Max(_flipBuffer - dt, 0f);
 
 		// 1a. A vault in progress replaces all other movement.
 		if (IsVaulting)
@@ -312,6 +351,8 @@ public partial class PlayerController : CharacterBody3D
 		// 1b. Ladders replace all other movement: no gravity, no friction.
 		if (UpdateLadder(wishDir))
 		{
+			IsFlipping = false; // Grabbing a ladder cuts a flip short.
+			_windupLeft = 0f;
 			if (wantJump)
 			{
 				// Push straight off the face; normal movement resumes next tick.
@@ -338,6 +379,29 @@ public partial class PlayerController : CharacterBody3D
 			StartVault(vault, velocity);
 			UpdateVault(dt);
 			return;
+		}
+
+		// 2a. A flip from the ground: up and away from the view direction, like a jump.
+		if (grounded && wantFlip && !IsFlipping && _windupLeft <= 0f && CanBackflip(velocity))
+		{
+			// The hands swing back first; the launch comes when the wind-up is over.
+			_windupLeft = BackflipWindupTime;
+			_flipBuffer = 0f;
+			EmitSignal(SignalName.FlipStarted, (int)FlipKind.Back, BackflipWindupTime + BackflipDuration);
+		}
+		if (_windupLeft > 0f)
+		{
+			_windupLeft -= dt;
+			if (_windupLeft <= 0f && grounded)
+			{
+				velocity = StartBackflip(velocity);
+				grounded = false;
+				_jumpBuffer = 0f;
+			}
+			else if (!grounded)
+			{
+				_windupLeft = 0f; // Left the ground during the wind-up (walked off a ledge).
+			}
 		}
 
 		if (grounded && wantJump)
@@ -374,6 +438,51 @@ public partial class PlayerController : CharacterBody3D
 		// 5. Walked (not jumped) off a ledge: grab a ladder leading down from it.
 		if (grounded && !IsOnFloor() && Velocity.Y <= 0f)
 			TryGrabLadderBelowLedge();
+	}
+
+	/// <summary>Whether the horizontal speed along the view yaw is low enough, or backwards, for a backflip.</summary>
+	private bool CanBackflip(Vector3 velocity)
+	{
+		Vector3 viewDir = new Basis(Vector3.Up, _yaw) * Vector3.Forward;
+		return velocity.Dot(viewDir) <= BackflipMaxForwardSpeed;
+	}
+
+	/// <summary>
+	/// Launches a backflip: jumps up and backs away from the view direction at least
+	/// <see cref="BackflipBackSpeed"/> (more backwards momentum is kept). Returns the new velocity.
+	/// </summary>
+	private Vector3 StartBackflip(Vector3 velocity)
+	{
+		Vector3 back = new Basis(Vector3.Up, _yaw) * Vector3.Back;
+		float backSpeed = velocity.Dot(back);
+		if (backSpeed < BackflipBackSpeed)
+			velocity += back * (BackflipBackSpeed - backSpeed);
+		velocity.Y = BackflipUpSpeed;
+
+		IsFlipping = true;
+		_flipTime = 0f;
+		_flipKind = FlipKind.Back;
+		return velocity;
+	}
+
+	/// <summary>
+	/// Advances the flip and returns the view's extra pitch in radians: one full turn, eased,
+	/// so the view looks up and over backwards. Only the view turns, not the aim.
+	/// </summary>
+	private float UpdateFlipPitch(float dt)
+	{
+		if (!IsFlipping)
+			return 0f;
+
+		_flipTime += dt;
+		if (_flipTime >= BackflipDuration)
+		{
+			IsFlipping = false;
+			return 0f;
+		}
+
+		float t = _flipTime / BackflipDuration;
+		return Mathf.Tau * Mathf.SmoothStep(0f, 1f, t);
 	}
 
 	/// <summary>
@@ -570,6 +679,7 @@ public partial class PlayerController : CharacterBody3D
 		float plantTime = Mathf.Max(lift / VaultRiseSpeed, target.LungeDistance / lungeSpeed);
 
 		IsVaulting = true;
+		_windupLeft = 0f;
 		_vaultDir = target.Dir;
 		_vaultRiseSpeed = lift / plantTime;
 		_vaultPlantSpeed = target.LungeDistance / plantTime;
@@ -712,7 +822,12 @@ public partial class PlayerController : CharacterBody3D
 
 	private void UpdateViewOffset(float dt)
 	{
-		float target = IsCrouched ? CrouchEyeHeight : EyeHeight;
+		// Bending the knees for a backflip: the view sinks during the wind-up and springs back at the launch.
+		bool ducking = _windupLeft > 0f;
+		float duckTime = ducking ? BackflipWindupTime * 0.85f : BackflipDuckRecoverTime;
+		_flipDuck = duckTime > 0f ? Mathf.MoveToward(_flipDuck, ducking ? 1f : 0f, dt / duckTime) : (ducking ? 1f : 0f);
+
+		float target = (IsCrouched ? CrouchEyeHeight : EyeHeight) - BackflipDuckDepth * Mathf.SmoothStep(0f, 1f, _flipDuck);
 		if (CrouchViewTime <= 0f)
 		{
 			_viewOffset = target;
@@ -733,6 +848,7 @@ public partial class PlayerController : CharacterBody3D
 			Vector3 origin = GetGlobalTransformInterpolated().Origin + Vector3.Up * viewOffset;
 			// The vault dip only tilts the view; _pitch, the aim, is unchanged.
 			float pitch = Mathf.Max(_pitch - Mathf.DegToRad(VaultViewDip) * UpdateVaultDip((float)delta), Mathf.DegToRad(-89f));
+			pitch += UpdateFlipPitch((float)delta);
 			Camera.GlobalTransform = new Transform3D(Basis.FromEuler(new Vector3(pitch, _yaw, 0f)), origin);
 		}
 

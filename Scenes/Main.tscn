@@ -158,14 +158,3 @@ text = "Press [Space] to Vault"
 label_settings = SubResource("LabelSettings_hud")
 horizontal_alignment = 1
 
-[node name="Help" type="Label" parent="HUD"]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 520.0
-offset_bottom = 190.0
-text = "WASD move · Space / wheel-down jump · Ctrl crouch · Esc release mouse
-Strafe jump: in air hold only A or D and turn the mouse the same way
-Crouch jump: jump, then crouch in the air to reach higher ledges
-Ladder: walk into it, look up or down to climb, jump to let go
-Vault: face a low obstacle head-on and jump to pop over it"
-label_settings = SubResource("LabelSettings_hud")

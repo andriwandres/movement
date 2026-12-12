@@ -146,6 +146,7 @@ func _initialize() -> void:
 	library.add_animation("idle", _idle_animation())
 	library.add_animation("vault", _vault_animation())
 	library.add_animation("climb", _climb_animation())
+	library.add_animation("backflip", _backflip_animation())
 	player.add_animation_library("", library)
 	player.autoplay = "idle"
 
@@ -460,6 +461,53 @@ func _vault_animation() -> Animation:
 		_add_hand_tracks(anim, side, s, 0.0 if side == "Right" else 0.012, hand_keys, finger_keys, plant_keys)
 
 	_weight_track(anim, [[0.0, 0.0], [PLANTED, 1.0], [PUSHED, 1.0], [RELEASED, 0.0], [0.55, 0.0]])
+	return anim
+
+
+## Seconds of wind-up before the launch; must match PlayerController.BackflipWindupTime.
+const FLIP_WINDUP := 0.35
+
+## Backflip. Wind-up: the hands turn sideways, thumbs up, and swing back behind the player's back.
+## At the launch (FLIP_WINDUP) they thrust forward and up, through the view to overhead with spread
+## fingers, and come back down into the idle pose.
+## ViewmodelHands plays it stretched to the player's wind-up plus BackflipDuration.
+func _backflip_animation() -> Animation:
+	var anim := Animation.new()
+	anim.length = FLIP_WINDUP + 0.75
+
+	# Roll of -90 turns the hand sideways with the thumb up (mirrored for the left hand).
+	var hand_keys := [
+		[0.0, BASE_POS, BASE_ROT],
+		# Sideways, thumbs up, still in front.
+		[0.1, Vector3(0.2, -0.3, -0.3), Vector3(0, 4, -85)],
+		# Behind the back, out of view: the wind-up ends and the player launches.
+		[FLIP_WINDUP, Vector3(0.26, -0.6, 0.2), Vector3(-40, 0, -90)],
+		# The thrust: scooping forward past the hips, then up through the view.
+		[FLIP_WINDUP + 0.1, Vector3(0.22, -0.38, -0.3), Vector3(15, 2, -90)],
+		[FLIP_WINDUP + 0.24, Vector3(0.16, 0.1, -0.5), Vector3(40, 0, -90)],
+		# Overhead, fingers up.
+		[FLIP_WINDUP + 0.34, Vector3(0.15, 0.22, -0.5), Vector3(55, 0, -90)],
+		[FLIP_WINDUP + 0.45, Vector3(0.15, 0.23, -0.48), Vector3(58, 0, -88)],
+		# Coming down again as the player lands.
+		[FLIP_WINDUP + 0.6, Vector3(0.19, -0.08, -0.4), Vector3(25, 6, -50)],
+		[FLIP_WINDUP + 0.75, BASE_POS, BASE_ROT],
+	]
+	var finger_keys := [
+		[0.0, RELAXED],
+		[0.1, RELAXED_IN],
+		[FLIP_WINDUP, RELAXED_IN],
+		[FLIP_WINDUP + 0.1, RELAXED],
+		[FLIP_WINDUP + 0.24, OPEN],
+		[FLIP_WINDUP + 0.45, OPEN],
+		[FLIP_WINDUP + 0.62, RELAXED],
+		[FLIP_WINDUP + 0.75, RELAXED],
+	]
+	for side in ["Right", "Left"]:
+		var s := 1.0 if side == "Right" else -1.0
+		# The left hand trails slightly, so the two do not move as one.
+		_add_hand_tracks(anim, side, s, 0.0 if side == "Right" else 0.015, hand_keys, finger_keys, [])
+
+	_weight_track(anim, [[0.0, 0.0]])
 	return anim
 
 
