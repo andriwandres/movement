@@ -5,8 +5,8 @@ are meant to be added as further `PlayerController.FlipKind` values, each with i
 
 ## Backflip
 1. **Start.** The flip key is buffered like jump (`JumpBufferTime`). On the ground, not on a ladder or vaulting, the backflip
-   starts if the horizontal speed along the view yaw is at most `BackflipMaxForwardSpeed`: standing still, moving
-   sideways, or moving backwards. Moving forward faster than that does nothing.
+   starts when standing still or moving mostly backwards. Moving forward gives a frontflip, moving mostly sideways
+   a side flip (see the table under Side flip).
 2. **Wind-up.** Pressing F first starts a wind-up of `BackflipWindupTime`, during which the view ducks by `BackflipDuckDepth`: the hands turn sideways, thumbs up, and swing back behind the back. Movement carries on normally. Leaving the ground, vaulting or grabbing a ladder cancels it.
 3. **Launch.** At the end of the wind-up, vertical speed becomes `BackflipUpSpeed`. The speed away from the view direction is raised to at least
    `BackflipBackSpeed`; faster backwards momentum is kept. Normal air movement applies afterwards.
@@ -33,7 +33,7 @@ are meant to be added as further `PlayerController.FlipKind` values, each with i
 - [ ] Standing still, press F: the hands turn sideways (thumbs up) and swing behind the back, then the player launches up and back as the hands thrust up in front and the view somersaults.
 - [ ] Walk backwards, press F: the flip starts and the backwards speed is kept.
 - [ ] Walk forward, press F: nothing happens.
-- [ ] Strafe sideways, press F: the flip starts.
+- [ ] Strafe sideways, press F: a side flip, not a backflip (see Side flip).
 - [ ] Jump, press F while still rising: the view somersaults backwards and the hands thrust up, without extra height.
 - [ ] Jump, press F after the apex while falling: nothing happens.
 - [ ] Run, jump, press F while still rising: the view somersaults forwards, the hands come back from behind the back; after the apex, nothing happens.
@@ -55,3 +55,33 @@ Same key, chosen by momentum: pressing F with a speed along the view yaw above `
 | `FrontflipWindupTime` | 0.2 s | Delay between the press and the launch. |
 
 - [ ] Run forward, press F: the hands go behind the back, the player hops and somersaults forwards, keeping their speed; the hands return to the idle pose.
+
+## Side flip
+Same key, chosen by momentum. The flip is picked from the horizontal speed along the view yaw (forward) and across it (right):
+
+| Momentum (checked in this order) | Flip |
+|---|---|
+| sideways > `SideflipMinSideSpeed` and more sideways than forward or backward | side flip that way (right or left) |
+| forward > `BackflipMaxForwardSpeed` | frontflip |
+| otherwise (backward, or standing still) | backflip |
+
+An exact diagonal (equal sideways and forward or backward speed) is not a side flip.
+
+- **Wind-up** of `SideflipWindupTime` (0.25 s), with the same duck. The hands move apart to the edges of the view.
+- **Launch.** Vertical speed becomes `SideflipUpSpeed`; the sideways momentum is kept.
+- **View.** One full roll over `SideflipDuration` about the horizontal view direction (not the pitched one), the head going the way of the flip.
+- **Hands.** `sideflip_right` / `sideflip_left`: during the wind-up they move apart at an angle, the leading hand (on the side of the flip) diagonally up and out, the other diagonally down and out; at the launch they carry on that way out of frame, and come back to idle as the flip ends. Must match `SIDEFLIP_WINDUP` in the generator.
+- **In the air** too, while rising, like the other flips.
+
+| Name | Default | |
+|---|---|---|
+| `SideflipMinSideSpeed` | 0.5 m/s | Least sideways speed for a side flip. |
+| `SideflipUpSpeed` | 8.2 m/s | Upward launch speed. |
+| `SideflipDuration` | 0.75 s | Time of the view's full roll. |
+| `SideflipWindupTime` | 0.25 s | Delay between the press and the launch. |
+
+- [ ] Strafe right, press F: the right hand moves up and out, the left down and out, the player hops and rolls to the right, the hands leave the view and come back after.
+- [ ] Strafe left, press F: the same, rolling left.
+- [ ] Run forward, then strafe right and let go of forward; press F while the speed is mostly to the right: side flip to the right.
+- [ ] Walk backwards, then strafe right and let go of back; press F while the speed is still mostly backwards: backflip.
+- [ ] Strafe right while looking down, press F: the roll stays level with the horizon, not tilted with the view.

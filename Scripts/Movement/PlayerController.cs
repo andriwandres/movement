@@ -127,6 +127,15 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>Seconds between pressing flip and the launch of a frontflip; shorter than a backflip's, as the player is already moving. Must match <c>FRONTFLIP_WINDUP</c> in the hands generator.</summary>
 	[Export] public float FrontflipWindupTime = 0.2f;
 
+	/// <summary>A side flip needs a sideways speed above this, and above the forward or backward speed.</summary>
+	[Export] public float SideflipMinSideSpeed = 0.5f;
+	/// <summary>Upward speed of a side flip. The sideways momentum is kept.</summary>
+	[Export] public float SideflipUpSpeed = 8.2f;
+	/// <summary>Seconds the view takes to roll a full turn sideways.</summary>
+	[Export] public float SideflipDuration = 0.75f;
+	/// <summary>Seconds between pressing flip and the launch of a side flip. Must match <c>SIDEFLIP_WINDUP</c> in the hands generator.</summary>
+	[Export] public float SideflipWindupTime = 0.25f;
+
 	/// <summary>Degrees per mouse pixel, like Source's sensitivity × m_yaw (0.022).</summary>
 	[ExportGroup("View")]
 	[Export] public float Sensitivity = 2.0f;
@@ -190,7 +199,7 @@ public partial class PlayerController : CharacterBody3D
 	private const float MinVaultDipTime = 0.12f;
 
 	/// <summary>The kinds of flip; more (front flips, …) are to follow.</summary>
-	public enum FlipKind { Back, Front }
+	public enum FlipKind { Back, Front, Right, Left }
 
 	/// <summary>Same buffering as jump, so a press between two physics ticks is not missed.</summary>
 	private float _flipBuffer;
@@ -392,11 +401,9 @@ public partial class PlayerController : CharacterBody3D
 		// 2a. A flip from the ground: up and away from the view direction, like a jump.
 		if (grounded && wantFlip && !IsFlipping && _windupLeft <= 0f)
 		{
-			// Moving forward flips forward, otherwise backward. The hands swing back first;
+			// The momentum picks the flip (ChooseFlip). The hands wind up first;
 			// the launch comes when the wind-up is over.
-			_flipKind = velocity.Dot(new Basis(Vector3.Up, _yaw) * Vector3.Forward) > BackflipMaxForwardSpeed
-				? FlipKind.Front
-				: FlipKind.Back;
+			_flipKind = ChooseFlip(velocity);
 			_windupLeft = WindupTime(_flipKind);
 			_flipBuffer = 0f;
 			EmitSignal(SignalName.FlipStarted, (int)_flipKind, WindupTime(_flipKind), FlipDuration(_flipKind));
@@ -405,9 +412,7 @@ public partial class PlayerController : CharacterBody3D
 		//     Chosen by momentum like on the ground.
 		else if (!grounded && wantFlip && !IsFlipping && _windupLeft <= 0f && velocity.Y > 0f)
 		{
-			_flipKind = velocity.Dot(new Basis(Vector3.Up, _yaw) * Vector3.Forward) > BackflipMaxForwardSpeed
-				? FlipKind.Front
-				: FlipKind.Back;
+			_flipKind = ChooseFlip(velocity);
 			IsFlipping = true;
 			_flipTime = 0f;
 			_flipBuffer = 0f;
@@ -465,8 +470,43 @@ public partial class PlayerController : CharacterBody3D
 	}
 
 	/// <summary>Wind-up of a flip started on the ground; also where the launch is in the hands animation.</summary>
-	public float WindupTime(FlipKind kind) => kind == FlipKind.Front ? FrontflipWindupTime : BackflipWindupTime;
-	public float FlipDuration(FlipKind kind) => kind == FlipKind.Front ? FrontflipDuration : BackflipDuration;
+	public float WindupTime(FlipKind kind) => kind switch
+	{
+		FlipKind.Front => FrontflipWindupTime,
+		FlipKind.Right or FlipKind.Left => SideflipWindupTime,
+		_ => BackflipWindupTime,
+	};
+
+	public float FlipDuration(FlipKind kind) => kind switch
+	{
+		FlipKind.Front => FrontflipDuration,
+		FlipKind.Right or FlipKind.Left => SideflipDuration,
+		_ => BackflipDuration,
+	};
+
+	private float FlipUpSpeed(FlipKind kind) => kind switch
+	{
+		FlipKind.Front => FrontflipUpSpeed,
+		FlipKind.Right or FlipKind.Left => SideflipUpSpeed,
+		_ => BackflipUpSpeed,
+	};
+
+	/// <summary>
+	/// The flip that the horizontal momentum calls for: more sideways than forward or backward → side flip
+	/// that way; otherwise forward → front flip; backward or standing still → backflip.
+	/// </summary>
+	private FlipKind ChooseFlip(Vector3 velocity)
+	{
+		var yawBasis = new Basis(Vector3.Up, _yaw);
+		float forward = velocity.Dot(yawBasis * Vector3.Forward);
+		float right = velocity.Dot(yawBasis * Vector3.Right);
+		// Mostly sideways (diagonals included) flips that way.
+		if (Mathf.Abs(right) > SideflipMinSideSpeed && Mathf.Abs(right) > Mathf.Abs(forward))
+			return right > 0f ? FlipKind.Right : FlipKind.Left;
+		if (forward > BackflipMaxForwardSpeed)
+			return FlipKind.Front;
+		return FlipKind.Back;
+	}
 
 	/// <summary>
 	/// Launches the flip of <see cref="_flipKind"/>: jumps up and keeps the horizontal momentum.
@@ -482,7 +522,7 @@ public partial class PlayerController : CharacterBody3D
 			if (backSpeed < BackflipBackSpeed)
 				velocity += back * (BackflipBackSpeed - backSpeed);
 		}
-		velocity.Y = _flipKind == FlipKind.Front ? FrontflipUpSpeed : BackflipUpSpeed;
+		velocity.Y = FlipUpSpeed(_flipKind);
 
 		IsFlipping = true;
 		_flipTime = 0f;
@@ -490,25 +530,31 @@ public partial class PlayerController : CharacterBody3D
 	}
 
 	/// <summary>
-	/// Advances the flip and returns the view's extra pitch in radians: one full turn, eased,
-	/// so the view looks up and over backwards. Only the view turns, not the aim.
+	/// Advances the flip and returns the view's extra turn in radians, one full turn, eased: pitch for
+	/// front and back flips (back: up and over, front: down and over), and roll about the horizontal
+	/// view direction for side flips (positive: the head goes right). Only the view turns, not the aim.
 	/// </summary>
-	private float UpdateFlipPitch(float dt)
+	private (float Pitch, float Roll) UpdateFlipTurn(float dt)
 	{
 		if (!IsFlipping)
-			return 0f;
+			return (0f, 0f);
 
 		_flipTime += dt;
 		float duration = FlipDuration(_flipKind);
 		if (_flipTime >= duration)
 		{
 			IsFlipping = false;
-			return 0f;
+			return (0f, 0f);
 		}
 
-		// Back: the view looks up and over. Front: down and over.
 		float turn = Mathf.Tau * Mathf.SmoothStep(0f, 1f, _flipTime / duration);
-		return _flipKind == FlipKind.Front ? -turn : turn;
+		return _flipKind switch
+		{
+			FlipKind.Front => (-turn, 0f),
+			FlipKind.Right => (0f, turn),
+			FlipKind.Left => (0f, -turn),
+			_ => (turn, 0f),
+		};
 	}
 
 	/// <summary>
@@ -874,8 +920,12 @@ public partial class PlayerController : CharacterBody3D
 			Vector3 origin = GetGlobalTransformInterpolated().Origin + Vector3.Up * viewOffset;
 			// The vault dip only tilts the view; _pitch, the aim, is unchanged.
 			float pitch = Mathf.Max(_pitch - Mathf.DegToRad(VaultViewDip) * UpdateVaultDip((float)delta), Mathf.DegToRad(-89f));
-			pitch += UpdateFlipPitch((float)delta);
-			Camera.GlobalTransform = new Transform3D(Basis.FromEuler(new Vector3(pitch, _yaw, 0f)), origin);
+			(float flipPitch, float flipRoll) = UpdateFlipTurn((float)delta);
+			Basis view = Basis.FromEuler(new Vector3(pitch + flipPitch, _yaw, 0f));
+			// A side flip rolls about the horizontal view direction, wherever the player looks up or down.
+			if (flipRoll != 0f)
+				view = new Basis(new Basis(Vector3.Up, _yaw) * Vector3.Forward, flipRoll) * view;
+			Camera.GlobalTransform = new Transform3D(view, origin);
 		}
 
 		if (VaultPrompt != null)

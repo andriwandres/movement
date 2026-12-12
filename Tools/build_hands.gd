@@ -148,6 +148,8 @@ func _initialize() -> void:
 	library.add_animation("climb", _climb_animation())
 	library.add_animation("backflip", _backflip_animation())
 	library.add_animation("frontflip", _frontflip_animation())
+	library.add_animation("sideflip_right", _sideflip_animation("Right"))
+	library.add_animation("sideflip_left", _sideflip_animation("Left"))
 	player.add_animation_library("", library)
 	player.autoplay = "idle"
 
@@ -541,6 +543,59 @@ func _frontflip_animation() -> Animation:
 	for side in ["Right", "Left"]:
 		var s := 1.0 if side == "Right" else -1.0
 		_add_hand_tracks(anim, side, s, 0.0 if side == "Right" else 0.015, hand_keys, finger_keys, [])
+
+	_weight_track(anim, [[0.0, 0.0]])
+	return anim
+
+
+## Seconds of wind-up before a side flip's launch; must match PlayerController.SideflipWindupTime.
+const SIDEFLIP_WINDUP := 0.25
+
+## Side flip toward `lead` ("Right" or "Left"). During the wind-up the hands move apart at an angle:
+## the leading hand, on the side of the flip, diagonally up and out, the other diagonally down and out.
+## At the launch they sweep on the same way out of frame, stay there through the roll, and come back
+## to the idle pose as the flip ends.
+func _sideflip_animation(lead: String) -> Animation:
+	var anim := Animation.new()
+	anim.length = SIDEFLIP_WINDUP + 0.75
+	var w := SIDEFLIP_WINDUP
+
+	var lead_keys := [
+		[0.0, BASE_POS, BASE_ROT],
+		# Diagonally up and out, fingers tilted up.
+		[w * 0.6, Vector3(0.34, -0.16, -0.34), Vector3(16, -10, -75)],
+		[w, Vector3(0.44, -0.1, -0.3), Vector3(20, -20, -82)],
+		# On up and out, out of frame.
+		[w + 0.12, Vector3(0.64, 0.05, -0.05), Vector3(24, -40, -90)],
+		[w + 0.5, Vector3(0.64, 0.06, -0.02), Vector3(24, -40, -90)],
+		# Back in as the flip ends.
+		[w + 0.65, Vector3(0.28, -0.15, -0.3), Vector3(20, 0, -40)],
+		[w + 0.75, BASE_POS, BASE_ROT],
+	]
+	var trail_keys := [
+		[0.0, BASE_POS, BASE_ROT],
+		# Diagonally down and out, fingers tilted down.
+		[w * 0.6, Vector3(0.33, -0.28, -0.32), Vector3(-4, -10, -70)],
+		[w, Vector3(0.41, -0.33, -0.28), Vector3(-12, -20, -80)],
+		# On down and out, out of frame.
+		[w + 0.12, Vector3(0.62, -0.46, -0.05), Vector3(-20, -40, -90)],
+		[w + 0.5, Vector3(0.62, -0.47, -0.02), Vector3(-20, -40, -90)],
+		# Back in as the flip ends.
+		[w + 0.65, Vector3(0.28, -0.38, -0.26), Vector3(5, 0, -40)],
+		[w + 0.75, BASE_POS, BASE_ROT],
+	]
+	var finger_keys := [
+		[0.0, RELAXED],
+		[w, OPEN],
+		[w + 0.5, OPEN],
+		[w + 0.7, RELAXED],
+		[w + 0.75, RELAXED],
+	]
+	for side in ["Right", "Left"]:
+		var s := 1.0 if side == "Right" else -1.0
+		var keys: Array = lead_keys if side == lead else trail_keys
+		# The trailing hand follows the leading one slightly.
+		_add_hand_tracks(anim, side, s, 0.0 if side == lead else 0.015, keys, finger_keys, [])
 
 	_weight_track(anim, [[0.0, 0.0]])
 	return anim

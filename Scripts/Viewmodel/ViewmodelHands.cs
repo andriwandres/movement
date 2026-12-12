@@ -21,6 +21,8 @@ public partial class ViewmodelHands : Node3D
 	public const string ClimbAnimation = "climb";
 	public const string BackflipAnimation = "backflip";
 	public const string FrontflipAnimation = "frontflip";
+	public const string SideflipRightAnimation = "sideflip_right";
+	public const string SideflipLeftAnimation = "sideflip_left";
 
 	/// <summary>Whose vaults and climbs to play; its <c>VaultStarted</c> signal starts the vault animation.</summary>
 	[Export] public PlayerController? Player;
@@ -77,7 +79,7 @@ public partial class ViewmodelHands : Node3D
 		_animation.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
 		_animation.AnimationFinished += name =>
 		{
-			if (name == VaultAnimation || name == BackflipAnimation || name == FrontflipAnimation)
+			if (name == VaultAnimation || name == BackflipAnimation || name == FrontflipAnimation || name == SideflipRightAnimation || name == SideflipLeftAnimation)
 				_animation.Play(IdleAnimation);
 		};
 		_animation.Play(IdleAnimation);
@@ -97,7 +99,13 @@ public partial class ViewmodelHands : Node3D
 	private void OnFlipStarted(int kind, float windup, float duration)
 	{
 		var flipKind = (PlayerController.FlipKind)kind;
-		string animation = flipKind == PlayerController.FlipKind.Front ? FrontflipAnimation : BackflipAnimation;
+		string animation = flipKind switch
+		{
+			PlayerController.FlipKind.Front => FrontflipAnimation,
+			PlayerController.FlipKind.Right => SideflipRightAnimation,
+			PlayerController.FlipKind.Left => SideflipLeftAnimation,
+			_ => BackflipAnimation,
+		};
 		float launch = Player?.WindupTime(flipKind) ?? windup;
 		float start = Mathf.Clamp(launch - windup, 0f, launch);
 

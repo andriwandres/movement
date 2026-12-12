@@ -35,6 +35,7 @@ This overwrites `Scenes/Hands.tscn`, including any changes made to it in the edi
 
 | `backflip` | 0.75 s | Hands dip, swing up in front of the view with spread fingers, reach overhead, and come back (docs/flips.md). Played stretched to the flip's duration. |
 | `frontflip` | 0.95 s | Hands swing behind the back before takeoff and return to the idle pose after the flip (docs/flips.md). Played stretched to the flip's duration. |
+| `sideflip_right`, `sideflip_left` | 1.0 s | Hands move apart at an angle during the wind-up (leading hand up, other down), sweep out of frame for the roll, and come back (docs/flips.md). Played stretched to the flip's duration. |
 
 ## Rules
 1. **Idle.** The hands play `idle` whenever they are not vaulting or climbing.
