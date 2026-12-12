@@ -6,7 +6,7 @@ namespace Movement.UI;
 /// <summary>
 /// Autoload with the main menu (docs/main-menu.md). The game starts with the menu open over the level, seen
 /// from <see cref="Camera"/> circling high above it. While the menu is open the tree is paused, the level's
-/// HUD and the <c>LevelSelect</c> keys are hidden and the mouse is free. <c>ui_cancel</c> (Escape) during
+/// HUD and the key overlay are hidden and the mouse is free. <c>ui_cancel</c> (Escape) during
 /// the game opens the menu again with "Resume" in place of "Play" and a "Quit" button; Escape in that menu
 /// resumes.
 /// </summary>
@@ -92,6 +92,8 @@ public partial class MainMenu : Node
 		Camera3D? current = GetViewport().GetCamera3D();
 		if (current != Camera)
 			_gameCamera = current;
+		if (_gameCamera != null && !IsInstanceValid(_gameCamera))
+			_gameCamera = FindLevelCamera(); // Freed with the level it was in, by a respawn or a level switch.
 		if (_gameCamera != null)
 			_gameCamera.Visible = false; // Hides the first-person hands, which would float in the level.
 
@@ -168,7 +170,7 @@ public partial class MainMenu : Node
 		Camera.LookAt(OrbitCenter, Vector3.Up);
 	}
 
-	/// <summary>Hides the HUD layers of the level and of the other autoloads (the level keys of <c>LevelSelect</c>).</summary>
+	/// <summary>Hides the HUD layers of the level and of the other autoloads (the key overlay of <c>KeyOverlay</c>).</summary>
 	private void HideOtherLayers()
 	{
 		var candidates = new List<Node>(GetTree().Root.GetChildren());

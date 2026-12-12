@@ -371,6 +371,11 @@ public partial class PlayerController : CharacterBody3D
 			// mouse rotation immediately, so it must not be physics-interpolated itself.
 			Camera.TopLevel = true;
 			Camera.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
+
+			// When the level is reloaded (respawn) or switched, the old camera is freed and the viewport falls
+			// back to the main menu's orbit camera, the only one left; take the view back. At the start the menu
+			// opens after this and takes it over itself.
+			Camera.MakeCurrent();
 		}
 
 		string jumpKey = ActionKeyName("jump");

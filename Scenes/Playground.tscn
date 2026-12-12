@@ -1,7 +1,7 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bpe1tksifgtxg"]
 
-[ext_resource type="Script" path="res://Scripts/World/Ladder.cs" id="1_eqbnc"]
-[ext_resource type="Shader" path="res://Shaders/grid.gdshader" id="2_a4k3g"]
+[ext_resource type="Script" uid="uid://cvje2vcf3hy7f" path="res://Scripts/World/Ladder.cs" id="1_eqbnc"]
+[ext_resource type="Shader" uid="uid://u5yr025o6rgd" path="res://Shaders/grid.gdshader" id="2_a4k3g"]
 [ext_resource type="PackedScene" path="res://Scenes/Player.tscn" id="3_npy7o"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_u6rxl"]
@@ -712,7 +712,7 @@ mesh = SubResource("PlaneMesh_mh4nk")
 use_collision = true
 
 [node name="Floor" type="CSGBox3D" parent="Ground" unique_id=2139600014]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3491583, -2, 0)
 size = Vector3(144, 4, 144)
 material = SubResource("ShaderMaterial_t8i3y")
 
