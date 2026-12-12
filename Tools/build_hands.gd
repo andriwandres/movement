@@ -147,6 +147,7 @@ func _initialize() -> void:
 	library.add_animation("vault", _vault_animation())
 	library.add_animation("climb", _climb_animation())
 	library.add_animation("backflip", _backflip_animation())
+	library.add_animation("frontflip", _frontflip_animation())
 	player.add_animation_library("", library)
 	player.autoplay = "idle"
 
@@ -505,6 +506,40 @@ func _backflip_animation() -> Animation:
 	for side in ["Right", "Left"]:
 		var s := 1.0 if side == "Right" else -1.0
 		# The left hand trails slightly, so the two do not move as one.
+		_add_hand_tracks(anim, side, s, 0.0 if side == "Right" else 0.015, hand_keys, finger_keys, [])
+
+	_weight_track(anim, [[0.0, 0.0]])
+	return anim
+
+
+## Seconds of wind-up before a frontflip's launch; must match PlayerController.FrontflipWindupTime.
+const FRONTFLIP_WINDUP := 0.2
+
+## Frontflip. The hands swing back behind the player's back during the short wind-up and stay out
+## of view through the launch, then come back to the idle pose. Played stretched to the player's
+## wind-up plus FrontflipDuration.
+func _frontflip_animation() -> Animation:
+	var anim := Animation.new()
+	anim.length = FRONTFLIP_WINDUP + 0.75
+	var w := FRONTFLIP_WINDUP
+
+	var hand_keys := [
+		[0.0, BASE_POS, BASE_ROT],
+		# Behind the back, out of view, at the launch.
+		[w, Vector3(0.26, -0.6, 0.2), Vector3(-40, 0, -90)],
+		[w + 0.15, Vector3(0.27, -0.62, 0.22), Vector3(-42, 0, -90)],
+		# Coming back round to the front as the flip ends.
+		[w + 0.45, Vector3(0.22, -0.4, -0.2), Vector3(0, 6, -50)],
+		[w + 0.75, BASE_POS, BASE_ROT],
+	]
+	var finger_keys := [
+		[0.0, RELAXED],
+		[w, RELAXED_IN],
+		[w + 0.15, RELAXED_IN],
+		[w + 0.75, RELAXED],
+	]
+	for side in ["Right", "Left"]:
+		var s := 1.0 if side == "Right" else -1.0
 		_add_hand_tracks(anim, side, s, 0.0 if side == "Right" else 0.015, hand_keys, finger_keys, [])
 
 	_weight_track(anim, [[0.0, 0.0]])

@@ -34,6 +34,7 @@ This overwrites `Scenes/Hands.tscn`, including any changes made to it in the edi
 | `climb` | 1 cycle, loops | Hand over hand up a ladder: each hand lets go of its rung, swings up and hooks over the rung a stride higher, the left half a cycle after the right, so a hand grabs every second rung climbed. Its time is set from the height climbed, not the clock. |
 
 | `backflip` | 0.75 s | Hands dip, swing up in front of the view with spread fingers, reach overhead, and come back (docs/flips.md). Played stretched to the flip's duration. |
+| `frontflip` | 0.95 s | Hands swing behind the back before takeoff and return to the idle pose after the flip (docs/flips.md). Played stretched to the flip's duration. |
 
 ## Rules
 1. **Idle.** The hands play `idle` whenever they are not vaulting or climbing.

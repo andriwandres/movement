@@ -120,6 +120,13 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>Seconds for the view to spring back up after the launch.</summary>
 	[Export] public float BackflipDuckRecoverTime = 0.12f;
 
+	/// <summary>Upward speed of a frontflip, done when flipping with forward momentum. The forward momentum is kept.</summary>
+	[Export] public float FrontflipUpSpeed = 8.2f;
+	/// <summary>Seconds the view takes to turn a full forwards somersault.</summary>
+	[Export] public float FrontflipDuration = 0.75f;
+	/// <summary>Seconds between pressing flip and the launch of a frontflip; shorter than a backflip's, as the player is already moving. Must match <c>FRONTFLIP_WINDUP</c> in the hands generator.</summary>
+	[Export] public float FrontflipWindupTime = 0.2f;
+
 	/// <summary>Degrees per mouse pixel, like Source's sensitivity × m_yaw (0.022).</summary>
 	[ExportGroup("View")]
 	[Export] public float Sensitivity = 2.0f;
@@ -183,7 +190,7 @@ public partial class PlayerController : CharacterBody3D
 	private const float MinVaultDipTime = 0.12f;
 
 	/// <summary>The kinds of flip; more (front flips, …) are to follow.</summary>
-	public enum FlipKind { Back }
+	public enum FlipKind { Back, Front }
 
 	/// <summary>Same buffering as jump, so a press between two physics ticks is not missed.</summary>
 	private float _flipBuffer;
@@ -198,8 +205,9 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>A flip is turning the view. Ends after the flip's duration, or when a ladder is grabbed.</summary>
 	public bool IsFlipping { get; private set; }
 
-	/// <summary>A flip has started. <paramref name="duration"/> is how long it takes, for animations to match.</summary>
-	[Signal] public delegate void FlipStartedEventHandler(int kind, float duration);
+	/// <summary>A flip has started. <paramref name="windup"/> and <paramref name="duration"/> are how long the wind-up and the turn take, for animations to match.</summary>
+	/// <param name="windup">Seconds until the launch: <see cref="WindupTime"/> on the ground, 0 for a flip started in the air.</param>
+	[Signal] public delegate void FlipStartedEventHandler(int kind, float windup, float duration);
 
 	public bool IsCrouched { get; private set; }
 	public bool IsOnLadder { get; private set; }
@@ -382,19 +390,35 @@ public partial class PlayerController : CharacterBody3D
 		}
 
 		// 2a. A flip from the ground: up and away from the view direction, like a jump.
-		if (grounded && wantFlip && !IsFlipping && _windupLeft <= 0f && CanBackflip(velocity))
+		if (grounded && wantFlip && !IsFlipping && _windupLeft <= 0f)
 		{
-			// The hands swing back first; the launch comes when the wind-up is over.
-			_windupLeft = BackflipWindupTime;
+			// Moving forward flips forward, otherwise backward. The hands swing back first;
+			// the launch comes when the wind-up is over.
+			_flipKind = velocity.Dot(new Basis(Vector3.Up, _yaw) * Vector3.Forward) > BackflipMaxForwardSpeed
+				? FlipKind.Front
+				: FlipKind.Back;
+			_windupLeft = WindupTime(_flipKind);
 			_flipBuffer = 0f;
-			EmitSignal(SignalName.FlipStarted, (int)FlipKind.Back, BackflipWindupTime + BackflipDuration);
+			EmitSignal(SignalName.FlipStarted, (int)_flipKind, WindupTime(_flipKind), FlipDuration(_flipKind));
+		}
+		// 2b. A flip in the air, while still rising: no wind-up and no push-off, the view just turns.
+		//     Chosen by momentum like on the ground.
+		else if (!grounded && wantFlip && !IsFlipping && _windupLeft <= 0f && velocity.Y > 0f)
+		{
+			_flipKind = velocity.Dot(new Basis(Vector3.Up, _yaw) * Vector3.Forward) > BackflipMaxForwardSpeed
+				? FlipKind.Front
+				: FlipKind.Back;
+			IsFlipping = true;
+			_flipTime = 0f;
+			_flipBuffer = 0f;
+			EmitSignal(SignalName.FlipStarted, (int)_flipKind, 0f, FlipDuration(_flipKind));
 		}
 		if (_windupLeft > 0f)
 		{
 			_windupLeft -= dt;
 			if (_windupLeft <= 0f && grounded)
 			{
-				velocity = StartBackflip(velocity);
+				velocity = StartFlip(velocity);
 				grounded = false;
 				_jumpBuffer = 0f;
 			}
@@ -440,28 +464,28 @@ public partial class PlayerController : CharacterBody3D
 			TryGrabLadderBelowLedge();
 	}
 
-	/// <summary>Whether the horizontal speed along the view yaw is low enough, or backwards, for a backflip.</summary>
-	private bool CanBackflip(Vector3 velocity)
-	{
-		Vector3 viewDir = new Basis(Vector3.Up, _yaw) * Vector3.Forward;
-		return velocity.Dot(viewDir) <= BackflipMaxForwardSpeed;
-	}
+	/// <summary>Wind-up of a flip started on the ground; also where the launch is in the hands animation.</summary>
+	public float WindupTime(FlipKind kind) => kind == FlipKind.Front ? FrontflipWindupTime : BackflipWindupTime;
+	public float FlipDuration(FlipKind kind) => kind == FlipKind.Front ? FrontflipDuration : BackflipDuration;
 
 	/// <summary>
-	/// Launches a backflip: jumps up and backs away from the view direction at least
-	/// <see cref="BackflipBackSpeed"/> (more backwards momentum is kept). Returns the new velocity.
+	/// Launches the flip of <see cref="_flipKind"/>: jumps up and keeps the horizontal momentum.
+	/// A backflip also backs away from the view direction at least <see cref="BackflipBackSpeed"/>.
+	/// Returns the new velocity.
 	/// </summary>
-	private Vector3 StartBackflip(Vector3 velocity)
+	private Vector3 StartFlip(Vector3 velocity)
 	{
-		Vector3 back = new Basis(Vector3.Up, _yaw) * Vector3.Back;
-		float backSpeed = velocity.Dot(back);
-		if (backSpeed < BackflipBackSpeed)
-			velocity += back * (BackflipBackSpeed - backSpeed);
-		velocity.Y = BackflipUpSpeed;
+		if (_flipKind == FlipKind.Back)
+		{
+			Vector3 back = new Basis(Vector3.Up, _yaw) * Vector3.Back;
+			float backSpeed = velocity.Dot(back);
+			if (backSpeed < BackflipBackSpeed)
+				velocity += back * (BackflipBackSpeed - backSpeed);
+		}
+		velocity.Y = _flipKind == FlipKind.Front ? FrontflipUpSpeed : BackflipUpSpeed;
 
 		IsFlipping = true;
 		_flipTime = 0f;
-		_flipKind = FlipKind.Back;
 		return velocity;
 	}
 
@@ -475,14 +499,16 @@ public partial class PlayerController : CharacterBody3D
 			return 0f;
 
 		_flipTime += dt;
-		if (_flipTime >= BackflipDuration)
+		float duration = FlipDuration(_flipKind);
+		if (_flipTime >= duration)
 		{
 			IsFlipping = false;
 			return 0f;
 		}
 
-		float t = _flipTime / BackflipDuration;
-		return Mathf.Tau * Mathf.SmoothStep(0f, 1f, t);
+		// Back: the view looks up and over. Front: down and over.
+		float turn = Mathf.Tau * Mathf.SmoothStep(0f, 1f, _flipTime / duration);
+		return _flipKind == FlipKind.Front ? -turn : turn;
 	}
 
 	/// <summary>
@@ -824,7 +850,7 @@ public partial class PlayerController : CharacterBody3D
 	{
 		// Bending the knees for a backflip: the view sinks during the wind-up and springs back at the launch.
 		bool ducking = _windupLeft > 0f;
-		float duckTime = ducking ? BackflipWindupTime * 0.85f : BackflipDuckRecoverTime;
+		float duckTime = ducking ? WindupTime(_flipKind) * 0.85f : BackflipDuckRecoverTime;
 		_flipDuck = duckTime > 0f ? Mathf.MoveToward(_flipDuck, ducking ? 1f : 0f, dt / duckTime) : (ducking ? 1f : 0f);
 
 		float target = (IsCrouched ? CrouchEyeHeight : EyeHeight) - BackflipDuckDepth * Mathf.SmoothStep(0f, 1f, _flipDuck);

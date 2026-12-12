@@ -20,6 +20,7 @@ public partial class ViewmodelHands : Node3D
 	public const string VaultAnimation = "vault";
 	public const string ClimbAnimation = "climb";
 	public const string BackflipAnimation = "backflip";
+	public const string FrontflipAnimation = "frontflip";
 
 	/// <summary>Whose vaults and climbs to play; its <c>VaultStarted</c> signal starts the vault animation.</summary>
 	[Export] public PlayerController? Player;
@@ -76,7 +77,7 @@ public partial class ViewmodelHands : Node3D
 		_animation.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
 		_animation.AnimationFinished += name =>
 		{
-			if (name == VaultAnimation || name == BackflipAnimation)
+			if (name == VaultAnimation || name == BackflipAnimation || name == FrontflipAnimation)
 				_animation.Play(IdleAnimation);
 		};
 		_animation.Play(IdleAnimation);
@@ -88,16 +89,23 @@ public partial class ViewmodelHands : Node3D
 		}
 	}
 
-	/// <summary>Plays the animation of the flip, stretched to take as long as the view's turn.</summary>
-	private void OnFlipStarted(int kind, float duration)
+	/// <summary>
+	/// Plays the animation of the flip, stretched to take as long as the wind-up and the view's turn.
+	/// The launch is at the ground wind-up time in the animation; a flip with a shorter wind-up
+	/// (none, in the air) starts that much later in it, skipping the swing back.
+	/// </summary>
+	private void OnFlipStarted(int kind, float windup, float duration)
 	{
-		if ((PlayerController.FlipKind)kind != PlayerController.FlipKind.Back)
-			return;
+		var flipKind = (PlayerController.FlipKind)kind;
+		string animation = flipKind == PlayerController.FlipKind.Front ? FrontflipAnimation : BackflipAnimation;
+		float launch = Player?.WindupTime(flipKind) ?? windup;
+		float start = Mathf.Clamp(launch - windup, 0f, launch);
 
 		_letGo = null;
-		float speed = (float)_animation.GetAnimation(BackflipAnimation).Length / Mathf.Max(duration, 0.01f);
-		_animation.Play(BackflipAnimation, customBlend: 0.05, customSpeed: speed);
-		_animation.Seek(0.0, update: true);
+		float length = (float)_animation.GetAnimation(animation).Length;
+		float speed = (length - start) / Mathf.Max(windup + duration, 0.01f);
+		_animation.Play(animation, customBlend: 0.08, customSpeed: speed);
+		_animation.Seek(start, update: true);
 	}
 
 	private Side GetSide(string side)
