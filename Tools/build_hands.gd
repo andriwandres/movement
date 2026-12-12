@@ -137,6 +137,29 @@ const CRAWL_STAND_IN_STRIDE := 0.7
 ## Flat on the floor, fingers turned outward like the vault plant.
 const CRAWL_ROT := Vector3(0, -16, 0)
 
+## Ledge grab and climb. ViewmodelHands sets the time from the climb's progress: the catch is played
+## over [0, LEDGE_CAUGHT], the pull-up over [LEDGE_CAUGHT, LEDGE_PULLED], the mantle over
+## [LEDGE_PULLED, LEDGE_RELEASED]; after that the animation runs on by itself back to the idle pose.
+## Must match ViewmodelHands.LedgeCaughtTime, LedgePulledTime and LedgeReleasedTime.
+const LEDGE_CAUGHT := 0.15
+const LEDGE_PULLED := 0.65
+const LEDGE_RELEASED := 0.95
+## Ledge frame (PlantFrame while climbing a ledge): x along the edge, y up, -z across the top.
+## Hanging: the palm runs up the face, back of the hand toward the player, with the knuckles on the
+## corner and the fingers folded over it onto the top; the thumb presses against the face.
+const LEDGE_HANG_POS := Vector3(0.24, -0.072, 0.05)
+const LEDGE_HANG_ROT := Vector3(60, -6, 0)
+const LEDGE_HANG := {
+	"Index": [Vector2(-58, 6), -22, -10],
+	"Middle": [Vector2(-60, 0), -22, -10],
+	"Ring": [Vector2(-62, -5), -22, -10],
+	"Pinky": [Vector2(-64, -10), -20, -10],
+	"Thumb": [Vector3(-30, 25, -30), -15, -10],
+}
+## Pulled up: pressing down flat on the top, the body above the hands.
+const LEDGE_PRESS_POS := Vector3(0.22, 0.017, -0.03)
+const LEDGE_PRESS_ROT := Vector3(0, -14, 0)
+
 var hands: Node3D
 var _mats := {}
 
@@ -165,6 +188,7 @@ func _initialize() -> void:
 	library.add_animation("idle", _idle_animation())
 	library.add_animation("vault", _vault_animation())
 	library.add_animation("climb", _climb_animation())
+	library.add_animation("ledge", _ledge_animation())
 	library.add_animation("crawl", _crawl_animation())
 	library.add_animation("backflip", _backflip_animation())
 	library.add_animation("frontflip", _frontflip_animation())
@@ -484,6 +508,63 @@ func _vault_animation() -> Animation:
 		_add_hand_tracks(anim, side, s, 0.0 if side == "Right" else 0.012, hand_keys, finger_keys, plant_keys)
 
 	_weight_track(anim, [[0.0, 0.0], [PLANTED, 1.0], [PUSHED, 1.0], [RELEASED, 0.0], [0.55, 0.0]])
+	return anim
+
+
+## Ledge grab: the hands shoot up and hook over the edge, hold on while the body is pulled up past them,
+## turning flat to press down on the top, then the heels lift as the body moves across and they flick off,
+## coming back up into the idle pose from below the view.
+func _ledge_animation() -> Animation:
+	var anim := Animation.new()
+	anim.length = LEDGE_RELEASED + 0.3
+	var mid := (LEDGE_CAUGHT + LEDGE_PULLED) * 0.5
+	var pushed := LEDGE_PULLED + (LEDGE_RELEASED - LEDGE_PULLED) * 0.55
+
+	var push_up := PUSH_PIVOT * sin(deg_to_rad(PUSH_TILT))
+	var push_back := PUSH_PIVOT * (1.0 - cos(deg_to_rad(PUSH_TILT)))
+
+	# Camera space. While PlantWeight is 1 these only show in the editor, as a stand-in for a ledge
+	# just above the head; in game the ledge frame takes over.
+	var hand_keys := [
+		[0.0, BASE_POS, BASE_ROT],
+		# Reaching up, fingers first.
+		[LEDGE_CAUGHT * 0.5, Vector3(0.22, 0.05, -0.4), Vector3(60, 0, -10)],
+		[LEDGE_CAUGHT, Vector3(0.24, 0.3, -0.45), LEDGE_HANG_ROT],
+		[mid, Vector3(0.23, -0.05, -0.45), Vector3(12, -10, 0)],
+		[LEDGE_PULLED, Vector3(0.22, -0.5, -0.4), LEDGE_PRESS_ROT],
+		[pushed, Vector3(0.22, -0.65, -0.15), Vector3(-PUSH_TILT, -12, 0)],
+		# Swinging back up from below the view after letting go.
+		[LEDGE_RELEASED, Vector3(0.22, -0.42, -0.15), Vector3(-10, 5, -20)],
+		[LEDGE_RELEASED + 0.15, Vector3(0.2, -0.215, -0.33), Vector3(21, 7, -20)],
+		[LEDGE_RELEASED + 0.3, BASE_POS, BASE_ROT],
+	]
+	var finger_keys := [
+		[0.0, RELAXED],
+		[LEDGE_CAUGHT * 0.5, OPEN],
+		[LEDGE_CAUGHT, LEDGE_HANG],
+		[mid, LEDGE_HANG],
+		[LEDGE_PULLED, FLAT],
+		[pushed, PUSH],
+		[LEDGE_RELEASED, OPEN],
+		[LEDGE_RELEASED + 0.2, RELAXED],
+		[LEDGE_RELEASED + 0.3, RELAXED],
+	]
+	# Relative to the edge: hooked over it, turning flat as the body comes up, then the heel lifts
+	# about the knuckles and the hand flicks off.
+	var plant_keys := [
+		[0.0, LEDGE_HANG_POS, LEDGE_HANG_ROT],
+		[mid, LEDGE_HANG_POS, LEDGE_HANG_ROT],
+		[LEDGE_PULLED, LEDGE_PRESS_POS, LEDGE_PRESS_ROT],
+		[pushed, LEDGE_PRESS_POS + Vector3(0, push_up, push_back), LEDGE_PRESS_ROT + Vector3(-PUSH_TILT, 0, 0)],
+		[LEDGE_RELEASED, LEDGE_PRESS_POS + Vector3(0, 0.08, 0.05), LEDGE_PRESS_ROT + Vector3(-45, 0, 0)],
+		[anim.length, LEDGE_PRESS_POS + Vector3(0, 0.08, 0.05), LEDGE_PRESS_ROT + Vector3(-45, 0, 0)],
+	]
+	for side in ["Right", "Left"]:
+		var s := 1.0 if side == "Right" else -1.0
+		# The left hand trails slightly, so the two do not move as one.
+		_add_hand_tracks(anim, side, s, 0.0 if side == "Right" else 0.015, hand_keys, finger_keys, plant_keys)
+
+	_weight_track(anim, [[0.0, 0.0], [LEDGE_CAUGHT * 0.8, 1.0], [pushed, 1.0], [LEDGE_RELEASED, 0.0], [anim.length, 0.0]])
 	return anim
 
 

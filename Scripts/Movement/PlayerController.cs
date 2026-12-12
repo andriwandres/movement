@@ -10,7 +10,8 @@ namespace Movement.Player;
 /// allowing strafe jumping and bunny hopping (docs/strafe-jumping-spec.md)
 /// Source-style crouching, including crouch jumps (docs/crouching.md),
 /// Source-style ladder climbing (docs/ladders.md),
-/// and vaulting over low obstacles (docs/vaulting.md).
+/// vaulting over low obstacles (docs/vaulting.md),
+/// and grabbing ledges in the air and climbing onto them (docs/ledge-grab.md).
 ///
 /// Units are metres. Source units convert at 1 m ≈ 39.37 u; the defaults
 /// mirror CS:S values (250 u/s run speed, 30 u/s air wish cap, 800 u/s² gravity).
@@ -108,6 +109,31 @@ public partial class PlayerController : CharacterBody3D
 	[Export] public float VaultDipInTime = 0.08f;
 	[Export] public float VaultDipOutTime = 0.3f;
 
+	/// <summary>Lowest ledge, above the feet, that can be grabbed in the air. 20 u.</summary>
+	[ExportGroup("Ledge")]
+	[Export] public float MinLedgeHeight = 0.5f;
+	/// <summary>Highest ledge that can be grabbed, above the top of the head: the arms reaching up. 37 u.</summary>
+	[Export] public float LedgeReachAboveHead = 0.95f;
+	/// <summary>Largest horizontal gap between the hull and the ledge's face. 16 u.</summary>
+	[Export] public float LedgeReach = 0.4f;
+	/// <summary>Largest angle, in degrees, between the view yaw and the perpendicular to the ledge.</summary>
+	[Export(PropertyHint.Range, "0,89,1")] public float MaxLedgeAngle = 45f;
+	/// <summary>Seconds for the hands to catch the ledge, while the body stops, closes the gap to the wall and is pulled up to the hang.</summary>
+	[Export] public float LedgeCatchTime = 0.2f;
+	/// <summary>Height of the ledge above the eye once hanging from it, arms bent: a body lower down is pulled up this far during the catch. 18 u.</summary>
+	[Export] public float LedgeHangDepth = 0.45f;
+	/// <summary>Average upward speed of the pull-up, until the feet are above the ledge. 138 u/s.</summary>
+	[Export] public float LedgePullSpeed = 3.5f;
+	/// <summary>Least time the pull-up takes, for low ledges.</summary>
+	[Export] public float LedgeMinPullTime = 0.2f;
+	/// <summary>Seconds to move across the edge onto the top once the feet are above it.</summary>
+	[Export] public float LedgeMantleTime = 0.3f;
+	/// <summary>How much the view turns to look at the hands on the ledge while climbing: 0 not at all, 1 fully. The aim is unchanged.</summary>
+	[Export(PropertyHint.Range, "0,1,0.01")] public float LedgeViewFollow = 0.85f;
+	/// <summary>Seconds for the view to turn toward the hands when grabbing, and back to the aim after climbing.</summary>
+	[Export] public float LedgeLookInTime = 0.12f;
+	[Export] public float LedgeLookOutTime = 0.3f;
+
 	/// <summary>Upward speed of a backflip. Slightly above a jump, so the flip fits in the air time.</summary>
 	[ExportGroup("Flip")]
 	[Export] public float BackflipUpSpeed = 8.2f;
@@ -146,10 +172,16 @@ public partial class PlayerController : CharacterBody3D
 	[Export] public float EyeHeight = 1.63f;
 	[Export] public Camera3D? Camera;
 	[Export] public Label? SpeedLabel;
-	/// <summary>Shown while a jump press would vault (<see cref="CanVault"/>). Its text is set from the jump binding.</summary>
+	/// <summary>
+	/// Shown while a jump press would vault (<see cref="CanVault"/>) or grab a ledge (<see cref="CanGrabLedge"/>).
+	/// Its text is set from the jump binding.
+	/// </summary>
 	[Export] public Label? VaultPrompt;
 
 	private const float MYaw = 0.022f;
+
+	private string _vaultPromptText = "";
+	private string _grabPromptText = "";
 
 	private float _yaw;
 	private float _pitch;
@@ -204,6 +236,42 @@ public partial class PlayerController : CharacterBody3D
 	/// <summary>How far the view has dipped for crawling, 0 to 1; eased when applied.</summary>
 	private float _crawlDip;
 
+	/// <summary>The stages of a ledge climb, in order.</summary>
+	public enum LedgeStage { Catch, Pull, Mantle }
+
+	/// <summary>Gap between the feet and the ledge's top while moving across it. 2 u.</summary>
+	private const float LedgeClearance = 0.05f;
+	/// <summary>How far past the near face the back of the hull ends up on the top.</summary>
+	private const float LedgeExitMargin = 0.05f;
+	/// <summary>After a climb is given up (blocked), no ledge is grabbed for this long.</summary>
+	private const float LedgeRegrabDelay = 0.3f;
+	/// <summary>The view looks at a point this far onto the top from the edge, between the hands.</summary>
+	private const float LedgeLookInset = 0.15f;
+	/// <summary>Limits of the view's pitch toward the hands, in degrees, and the least horizontal distance used to aim it.</summary>
+	private const float LedgeLookUp = 60f;
+	private const float LedgeLookDown = 60f;
+	private const float LedgeLookMinDistance = 0.25f;
+
+	/// <summary>Body positions at the start of the climb, at the wall (caught), with the feet above the ledge (pulled) and on the top.</summary>
+	private Vector3 _ledgeStart, _ledgeCaught, _ledgePulled, _ledgeOnTop;
+	private float _ledgePullTime;
+	private float _ledgeTime;
+	/// <summary>Eye height above the origin when the ledge was grabbed; it sinks to crouched height during the pull-up.</summary>
+	private float _ledgeEyeStart;
+	private Vector3 _ledgeDir;
+	private Vector3 _ledgeEdge;
+	private float _ledgeCooldown;
+	/// <summary>How far the view has turned toward the hands, 0 to 1; eased when applied.</summary>
+	private float _ledgeLook;
+	private readonly KinematicCollision3D _ledgeHit = new();
+
+	/// <summary>A ledge in reach, as found by <see cref="FindLedge"/>.</summary>
+	/// <param name="Edge">Point on the top edge of the ledge's face, in front of the player's centre.</param>
+	/// <param name="Catch">Move to be against the face, and up to the hang if the body is below it.</param>
+	/// <param name="LiftY">Origin height at which the feet clear the top.</param>
+	/// <param name="Across">Distance to move across the edge from there to stand on the top.</param>
+	private readonly record struct LedgeTarget(Vector3 Dir, Vector3 Edge, Vector3 Catch, float LiftY, float Across);
+
 	/// <summary>The kinds of flip; more (front flips, …) are to follow.</summary>
 	public enum FlipKind { Back, Front, Right, Left }
 
@@ -248,6 +316,23 @@ public partial class PlayerController : CharacterBody3D
 	/// <param name="direction">Horizontal unit direction of the vault, across the edge.</param>
 	[Signal] public delegate void VaultStartedEventHandler(Vector3 edge, Vector3 direction);
 
+	/// <summary>Climbing up a ledge grabbed in the air (docs/ledge-grab.md).</summary>
+	public bool IsLedgeClimbing { get; private set; }
+	/// <summary>Whether pressing jump now would grab a ledge: in the air, facing a ledge in reach.</summary>
+	public bool CanGrabLedge { get; private set; }
+	/// <summary>
+	/// How far the ledge climb has got: the stage (<see cref="LedgeStage"/> as a number) plus the share of it done,
+	/// so 0 at the grab and 3 standing on the top. Kept after the climb ends; below 3 if it was given up.
+	/// </summary>
+	public float LedgeProgress { get; private set; }
+	/// <summary><see cref="LedgeProgress"/> at the end of the previous physics tick, for interpolating between ticks.</summary>
+	public float PreviousLedgeProgress { get; private set; }
+
+	/// <summary>A ledge was grabbed: the hands hold on at <paramref name="edge"/> and the body climbs across it along <paramref name="direction"/>.</summary>
+	/// <param name="edge">Point on the ledge's top edge, in front of the player's centre.</param>
+	/// <param name="direction">Horizontal unit direction across the edge, away from the player.</param>
+	[Signal] public delegate void LedgeGrabbedEventHandler(Vector3 edge, Vector3 direction);
+
 	private float StandHullHeight => _standShape?.Size.Y ?? 0f;
 	/// <summary>How far the feet move when crouching or standing up in the air.</summary>
 	private float HullDelta => StandHullHeight - CrouchHullHeight;
@@ -282,9 +367,12 @@ public partial class PlayerController : CharacterBody3D
 			Camera.PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off;
 		}
 
+		string jumpKey = ActionKeyName("jump");
+		_vaultPromptText = $"Press [{jumpKey}] to Vault";
+		_grabPromptText = $"Press [{jumpKey}] to Grab";
 		if (VaultPrompt != null)
 		{
-			VaultPrompt.Text = $"Press [{ActionKeyName("jump")}] to Vault";
+			VaultPrompt.Text = _vaultPromptText;
 			VaultPrompt.Visible = false;
 		}
 
@@ -340,22 +428,32 @@ public partial class PlayerController : CharacterBody3D
 		PhysicsStep((float)delta);
 
 		// Checked after the move, so it holds for where the player now is.
-		IsCrawling = IsCrouched && !IsOnLadder && !IsVaulting && IsOnFloor() && !StandingHullFits(0f);
+		bool busy = IsVaulting || IsLedgeClimbing || IsOnLadder;
+		IsCrawling = IsCrouched && !busy && IsOnFloor() && !StandingHullFits(0f);
 
-		// Whether a jump press on the next tick would vault, for the HUD prompt.
-		CanVault = !IsVaulting && !IsOnLadder && IsOnFloor() && FindVault(out _);
+		// Whether a jump press on the next tick would vault or grab a ledge, for the HUD prompt.
+		bool onFloor = IsOnFloor();
+		CanVault = !busy && onFloor && FindVault(out _);
+		CanGrabLedge = !busy && !onFloor && _ledgeCooldown <= 0f && FindLedge(out _);
 	}
 
 	private void PhysicsStep(float dt)
 	{
 		_prevViewOffset = _viewOffset;
+		PreviousLedgeProgress = LedgeProgress;
+		_ledgeCooldown = Mathf.Max(_ledgeCooldown - dt, 0f);
 
 		// Grounded state as of the start of this tick (result of last MoveAndSlide).
 		bool grounded = IsOnFloor();
 
 		// 0. Crouch first, so this tick already moves with the new hull and speed.
-		UpdateCrouch(Input.IsActionPressed("crouch"), grounded);
-		UpdateViewOffset(dt);
+		//    Not while climbing a ledge: an air crouch would move the feet off the planned path.
+		//    The ledge climb also sets the view offset itself.
+		if (!IsLedgeClimbing)
+		{
+			UpdateCrouch(Input.IsActionPressed("crouch"), grounded);
+			UpdateViewOffset(dt);
+		}
 
 		Vector3 velocity = Velocity;
 
@@ -370,11 +468,17 @@ public partial class PlayerController : CharacterBody3D
 		bool wantFlip = _flipBuffer > 0f;
 		_flipBuffer = Mathf.Max(_flipBuffer - dt, 0f);
 
-		// 1a. A vault in progress replaces all other movement.
+		// 1a. A vault or ledge climb in progress replaces all other movement.
 		if (IsVaulting)
 		{
 			_jumpBuffer = Mathf.Max(_jumpBuffer - dt, 0f);
 			UpdateVault(dt);
+			return;
+		}
+		if (IsLedgeClimbing)
+		{
+			_jumpBuffer = 0f; // Presses during the climb are not kept for a jump after it.
+			UpdateLedgeClimb(dt);
 			return;
 		}
 
@@ -408,6 +512,15 @@ public partial class PlayerController : CharacterBody3D
 			_jumpBuffer = 0f;
 			StartVault(vault, velocity);
 			UpdateVault(dt);
+			return;
+		}
+
+		// 2'. In the air, a jump press facing a ledge in reach grabs it and climbs up.
+		if (!grounded && wantJump && _ledgeCooldown <= 0f && FindLedge(out LedgeTarget ledge))
+		{
+			_jumpBuffer = 0f;
+			StartLedgeClimb(ledge);
+			UpdateLedgeClimb(dt);
 			return;
 		}
 
@@ -825,6 +938,201 @@ public partial class PlayerController : CharacterBody3D
 		IsVaulting = false;
 	}
 
+	/// <summary>
+	/// Finds a ledge the player can grab in the air and climb onto (docs/ledge-grab.md), if any. Like
+	/// <see cref="FindVault"/>, only the view yaw counts. The hull, swept along it, must meet a steep face
+	/// within <see cref="LedgeReach"/>, with the view yaw within <see cref="MaxLedgeAngle"/> of perpendicular
+	/// to it. Its walkable top must be between <see cref="MinLedgeHeight"/> above the feet and
+	/// <see cref="LedgeReachAboveHead"/> above the head. The hull must have room to move against the face,
+	/// rise until the feet clear the top, and move across onto it, and the standing hull must fit there.
+	/// </summary>
+	private bool FindLedge(out LedgeTarget target)
+	{
+		target = default;
+		if (Hull?.Shape is not BoxShape3D hullBox || _standProbe == null)
+			return false;
+
+		Vector3 viewDir = new Basis(Vector3.Up, _yaw) * Vector3.Forward;
+		Vector3 feet = GlobalPosition;
+		float reachY = feet.Y + hullBox.Size.Y + LedgeReachAboveHead;
+		float minFacing = Mathf.Cos(Mathf.DegToRad(MaxLedgeAngle));
+
+		// 1. Sweep the hull along the view yaw for the face.
+		if (!TestMove(GlobalTransform, viewDir * (LedgeReach / minFacing), _ledgeHit, SafeMargin, maxCollisions: 4))
+			return false;
+
+		Vector3 contact = Vector3.Zero;
+		Vector3 contactNormal = Vector3.Zero;
+		int contacts = _ledgeHit.GetCollisionCount();
+		for (int i = 0; i < contacts; i++)
+		{
+			contact += _ledgeHit.GetPosition(i);
+			contactNormal += _ledgeHit.GetNormal(i);
+		}
+		contact /= contacts;
+		contactNormal = contactNormal.Normalized();
+		if (Mathf.Abs(contactNormal.Y) >= MaxLadderNormalY)
+			return false;
+
+		// 2. Facing the face.
+		Vector3 dir = -new Vector3(contactNormal.X, 0f, contactNormal.Z).Normalized();
+		if (viewDir.Dot(dir) < minFacing)
+			return false;
+
+		// 3. Its top, straight down from just above the highest reach. A face that goes on
+		//    above the reach contains the ray's start, so nothing is hit.
+		Vector3 topProbe = contact + dir * VaultProbeInset;
+		topProbe.Y = reachY + VaultProbeInset;
+		Vector3 topProbeEnd = new(topProbe.X, feet.Y + MinLedgeHeight, topProbe.Z);
+		if (!CastRay(topProbe, topProbeEnd, out Vector3 top, out Vector3 topNormal) || topNormal.Y < MaxLadderNormalY
+			|| top.Y > reachY + 1e-3f)
+			return false;
+
+		// 4. Its face just below the top edge, within reach of the hull.
+		Vector3 edgeProbe = new(contact.X, top.Y - VaultProbeInset, contact.Z);
+		Vector3 edgeFrom = edgeProbe - dir * (contact - feet).Dot(dir);
+		if (!CastRay(edgeFrom, edgeProbe + dir * VaultProbeInset, out Vector3 nearFace, out Vector3 nearNormal)
+			|| Mathf.Abs(nearNormal.Y) >= MaxLadderNormalY)
+			return false;
+
+		float extent = MovementMath.BoxExtentAlong(hullBox.Size, dir);
+		float gap = Mathf.Max((nearFace - feet).Dot(dir) - extent, 0f);
+		if (gap > LedgeReach)
+			return false;
+
+		// 5. Room for the climb: against the face (and up to the hang, if below it), straight up,
+		//    then across onto the top.
+		float approach = Mathf.Max(gap - VaultProbeInset, 0f);
+		float eye = IsCrouched ? CrouchEyeHeight : EyeHeight;
+		float hangY = Mathf.Max(feet.Y, top.Y - LedgeHangDepth - eye);
+		float liftY = top.Y + LedgeClearance;
+		float across = 2f * extent + VaultProbeInset + LedgeExitMargin;
+		Transform3D path = GlobalTransform;
+		Vector3 catchMove = dir * approach + Vector3.Up * (hangY - feet.Y);
+		if (catchMove.LengthSquared() > 1e-8f)
+		{
+			if (TestMove(path, catchMove))
+				return false;
+			path.Origin += catchMove;
+		}
+		Vector3 rise = Vector3.Up * (liftY - hangY);
+		if (TestMove(path, rise))
+			return false;
+		path.Origin += rise;
+		if (TestMove(path, dir * across))
+			return false;
+		path.Origin += dir * across;
+
+		// 6. The climb ends standing on the top: the standing hull must fit there, over the top
+		//    (not past a thin wall's far side).
+		if (!StandingHullFitsAt(path.Origin)
+			|| !CastRay(path.Origin, path.Origin + Vector3.Down * (LedgeClearance + VaultProbeInset), out _, out Vector3 floorNormal)
+			|| floorNormal.Y < MaxLadderNormalY)
+			return false;
+
+		Vector3 edge = feet + dir * (nearFace - feet).Dot(dir);
+		edge.Y = top.Y;
+		target = new LedgeTarget(dir, edge, catchMove, liftY, across);
+		return true;
+	}
+
+	private void StartLedgeClimb(in LedgeTarget target)
+	{
+		IsLedgeClimbing = true;
+		// Grabbing a ledge cuts a flip short, like grabbing a ladder.
+		IsFlipping = false;
+		_windupLeft = 0f;
+
+		_ledgeDir = target.Dir;
+		_ledgeEdge = target.Edge;
+		_ledgeStart = GlobalPosition;
+		_ledgeCaught = _ledgeStart + target.Catch;
+		_ledgePulled = new Vector3(_ledgeCaught.X, target.LiftY, _ledgeCaught.Z);
+		_ledgeOnTop = _ledgePulled + target.Dir * target.Across;
+		_ledgePullTime = Mathf.Max((target.LiftY - _ledgeCaught.Y) / LedgePullSpeed, LedgeMinPullTime);
+		_ledgeTime = 0f;
+		_ledgeEyeStart = _viewOffset;
+		LedgeProgress = PreviousLedgeProgress = 0f;
+		Velocity = Vector3.Zero;
+
+		EmitSignal(SignalName.LedgeGrabbed, target.Edge, target.Dir);
+	}
+
+	/// <summary>
+	/// One tick of the ledge climb. The body follows a fixed path, each stage eased in and out:
+	/// the catch closes the gap to the face, the pull-up lifts the feet above the top, and the
+	/// mantle moves across onto it, where the player is put down on the top, standing still.
+	/// A blocked move ends the climb where it is, and the player falls.
+	/// </summary>
+	private void UpdateLedgeClimb(float dt)
+	{
+		_ledgeTime += dt;
+		float t = _ledgeTime;
+		Vector3 target;
+		float tuck = 0f;
+		bool done = false;
+		if (t < LedgeCatchTime)
+		{
+			float p = t / LedgeCatchTime;
+			LedgeProgress = (float)LedgeStage.Catch + p;
+			target = _ledgeStart.Lerp(_ledgeCaught, Mathf.SmoothStep(0f, 1f, p));
+		}
+		else if ((t -= LedgeCatchTime) < _ledgePullTime)
+		{
+			float p = t / _ledgePullTime;
+			LedgeProgress = (float)LedgeStage.Pull + p;
+			tuck = Mathf.SmoothStep(0f, 1f, p);
+			target = _ledgeCaught.Lerp(_ledgePulled, tuck);
+		}
+		else
+		{
+			float p = Mathf.Min((t - _ledgePullTime) / LedgeMantleTime, 1f);
+			LedgeProgress = (float)LedgeStage.Mantle + p;
+			tuck = 1f;
+			target = _ledgePulled.Lerp(_ledgeOnTop, Mathf.SmoothStep(0f, 1f, p));
+			done = p >= 1f;
+		}
+
+		// The knees come up during the pull-up, so the eye sinks to crouched height, like mantling;
+		// once on the top, the view rises again as the player stands up.
+		_viewOffset = Mathf.Lerp(_ledgeEyeStart, Mathf.Min(_ledgeEyeStart, CrouchEyeHeight), tuck);
+
+		Vector3 start = GlobalPosition;
+		Vector3 move = target - start;
+		Velocity = move / dt;
+		MoveAndSlide();
+
+		if ((GlobalPosition - start).Length() < 0.5f * move.Length() - 1e-4f)
+		{
+			// Blocked: let go and fall from here.
+			IsLedgeClimbing = false;
+			Velocity = Vector3.Zero;
+			_ledgeCooldown = LedgeRegrabDelay;
+			return;
+		}
+
+		if (done)
+		{
+			// Set down on the top, so the player is on the floor from the next tick, standing still.
+			Velocity = Vector3.Down * ((LedgeClearance + 0.02f) / dt);
+			MoveAndSlide();
+			Velocity = Vector3.Zero;
+			IsLedgeClimbing = false;
+		}
+	}
+
+	private bool StandingHullFitsAt(Vector3 origin)
+	{
+		var query = new PhysicsShapeQueryParameters3D
+		{
+			Shape = _standProbe,
+			Transform = new Transform3D(Basis.Identity, origin + Vector3.Up * (StandHullHeight * 0.5f)),
+			CollisionMask = CollisionMask,
+			Exclude = new Array<Rid> { GetRid() },
+		};
+		return GetWorld3D().DirectSpaceState.IntersectShape(query, 1).Count == 0;
+	}
+
 	private float HullExtent(Vector3 dir) =>
 		Hull?.Shape is BoxShape3D box ? MovementMath.BoxExtentAlong(box.Size, dir) : 0f;
 
@@ -893,17 +1201,7 @@ public partial class PlayerController : CharacterBody3D
 	}
 
 	/// <summary>Whether the standing hull fits with the origin moved up by <paramref name="originShift"/>.</summary>
-	private bool StandingHullFits(float originShift)
-	{
-		var query = new PhysicsShapeQueryParameters3D
-		{
-			Shape = _standProbe,
-			Transform = new Transform3D(Basis.Identity, GlobalPosition + Vector3.Up * (originShift + StandHullHeight * 0.5f)),
-			CollisionMask = CollisionMask,
-			Exclude = new Array<Rid> { GetRid() },
-		};
-		return GetWorld3D().DirectSpaceState.IntersectShape(query, 1).Count == 0;
-	}
+	private bool StandingHullFits(float originShift) => StandingHullFitsAt(GlobalPosition + Vector3.Up * originShift);
 
 	private void UpdateViewOffset(float dt)
 	{
@@ -934,6 +1232,10 @@ public partial class PlayerController : CharacterBody3D
 			// The vault and crawl dips only tilt the view; _pitch, the aim, is unchanged.
 			float dip = Mathf.Max(VaultViewDip * UpdateVaultDip((float)delta), CrawlViewDip * UpdateCrawlDip((float)delta));
 			float pitch = Mathf.Max(_pitch - Mathf.DegToRad(dip), Mathf.DegToRad(-89f));
+			// Climbing a ledge, the view turns toward the hands on it.
+			float ledgeLook = UpdateLedgeLook((float)delta) * LedgeViewFollow;
+			if (ledgeLook > 0f)
+				pitch = Mathf.Lerp(pitch, LedgeLookPitch(origin), ledgeLook);
 			(float flipPitch, float flipRoll) = UpdateFlipTurn((float)delta);
 			Basis view = Basis.FromEuler(new Vector3(pitch + flipPitch, _yaw, 0f));
 			// A side flip rolls about the horizontal view direction, wherever the player looks up or down.
@@ -943,7 +1245,10 @@ public partial class PlayerController : CharacterBody3D
 		}
 
 		if (VaultPrompt != null)
-			VaultPrompt.Visible = CanVault;
+		{
+			VaultPrompt.Visible = CanVault || CanGrabLedge;
+			VaultPrompt.Text = CanGrabLedge ? _grabPromptText : _vaultPromptText;
+		}
 
 		if (SpeedLabel != null)
 		{
@@ -964,6 +1269,26 @@ public partial class PlayerController : CharacterBody3D
 		float time = dipping ? VaultDipInTime : VaultDipOutTime;
 		_vaultDip = time > 0f ? Mathf.MoveToward(_vaultDip, dipping ? 1f : 0f, dt / time) : (dipping ? 1f : 0f);
 		return Mathf.SmoothStep(0f, 1f, _vaultDip);
+	}
+
+	/// <summary>Moves the ledge look toward full while climbing a ledge, otherwise back toward none. Returns the eased look, 0 to 1.</summary>
+	private float UpdateLedgeLook(float dt)
+	{
+		bool looking = IsLedgeClimbing;
+		float time = looking ? LedgeLookInTime : LedgeLookOutTime;
+		_ledgeLook = time > 0f ? Mathf.MoveToward(_ledgeLook, looking ? 1f : 0f, dt / time) : (looking ? 1f : 0f);
+		return Mathf.SmoothStep(0f, 1f, _ledgeLook);
+	}
+
+	/// <summary>
+	/// Pitch, in radians, that looks from <paramref name="eye"/> at the hands on the ledge: up at them while
+	/// hanging, down at them once above the edge, within <see cref="LedgeLookUp"/> and <see cref="LedgeLookDown"/>.
+	/// </summary>
+	private float LedgeLookPitch(Vector3 eye)
+	{
+		Vector3 to = _ledgeEdge + _ledgeDir * LedgeLookInset - eye;
+		float distance = Mathf.Max(to.Dot(_ledgeDir), LedgeLookMinDistance);
+		return Mathf.Clamp(Mathf.Atan2(to.Y, distance), Mathf.DegToRad(-LedgeLookDown), Mathf.DegToRad(LedgeLookUp));
 	}
 
 	/// <summary>Moves the crawl dip toward full while crawling, otherwise back toward none. Returns the eased dip, 0 to 1.</summary>

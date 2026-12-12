@@ -1,8 +1,8 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene format=3 uid="uid://bo3r7mjo5jc2v"]
 
-[ext_resource type="Shader" path="res://Shaders/grid.gdshader" id="1_grid"]
+[ext_resource type="Shader" uid="uid://u5yr025o6rgd" path="res://Shaders/grid.gdshader" id="1_grid"]
 [ext_resource type="PackedScene" path="res://Scenes/Player.tscn" id="2_player"]
-[ext_resource type="Script" path="res://Scripts/World/Ladder.cs" id="3_ladder"]
+[ext_resource type="Script" uid="uid://cvje2vcf3hy7f" path="res://Scripts/World/Ladder.cs" id="3_ladder"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 
@@ -20,112 +20,113 @@ render_priority = 0
 shader = ExtResource("1_grid")
 shader_parameter/base_color = Color(0.42, 0.44, 0.46, 1)
 shader_parameter/line_color = Color(0.2, 0.21, 0.23, 1)
+shader_parameter/cell_size = 1.0
+shader_parameter/line_width = 0.03
+shader_parameter/major_every = 8
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_block"]
 render_priority = 0
 shader = ExtResource("1_grid")
 shader_parameter/base_color = Color(0.75, 0.55, 0.3, 1)
 shader_parameter/line_color = Color(0.45, 0.3, 0.15, 1)
+shader_parameter/cell_size = 1.0
+shader_parameter/line_width = 0.03
+shader_parameter/major_every = 8
 
 [sub_resource type="LabelSettings" id="LabelSettings_hud"]
 font_size = 24
 outline_size = 6
 outline_color = Color(0, 0, 0, 1)
 
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node3D" unique_id=655237473]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=826234294]
 environment = SubResource("Environment_main")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=292887581]
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 20, 0)
 shadow_enabled = true
 
-[node name="Level" type="CSGCombiner3D" parent="."]
+[node name="Level" type="CSGCombiner3D" parent="." unique_id=310275001]
 use_collision = true
 
-[node name="Floor" type="CSGBox3D" parent="Level"]
+[node name="Floor" type="CSGBox3D" parent="Level" unique_id=1132179768]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 size = Vector3(400, 1, 400)
 material = SubResource("ShaderMaterial_floor")
 
-[node name="Block1" type="CSGBox3D" parent="Level"]
+[node name="Block1" type="CSGBox3D" parent="Level" unique_id=56742330]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.5, -12)
 size = Vector3(4, 1, 4)
 material = SubResource("ShaderMaterial_block")
 
-[node name="Block2" type="CSGBox3D" parent="Level"]
+[node name="Block2" type="CSGBox3D" parent="Level" unique_id=33097181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1, -20)
 size = Vector3(4, 2, 4)
 material = SubResource("ShaderMaterial_block")
 
-[node name="Wall" type="CSGBox3D" parent="Level"]
+[node name="Wall" type="CSGBox3D" parent="Level" unique_id=2031548032]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 2, -30)
 size = Vector3(2, 4, 40)
 material = SubResource("ShaderMaterial_block")
 
-[node name="Ramp" type="CSGBox3D" parent="Level"]
+[node name="Ramp" type="CSGBox3D" parent="Level" unique_id=910432365]
 transform = Transform3D(1, 0, 0, 0, 0.9397, 0.342, 0, -0.342, 0.9397, -6, 1.2, -25)
 size = Vector3(6, 0.5, 12)
 material = SubResource("ShaderMaterial_block")
 
-[node name="CrouchTunnelLeft" type="CSGBox3D" parent="Level"]
+[node name="CrouchTunnelLeft" type="CSGBox3D" parent="Level" unique_id=639767245]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.75, 0.85, 0)
 size = Vector3(0.5, 1.7, 8)
 material = SubResource("ShaderMaterial_block")
 
-[node name="CrouchTunnelRight" type="CSGBox3D" parent="Level"]
+[node name="CrouchTunnelRight" type="CSGBox3D" parent="Level" unique_id=9223834]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.25, 0.85, 0)
 size = Vector3(0.5, 1.7, 8)
 material = SubResource("ShaderMaterial_block")
 
-[node name="CrouchTunnelRoof" type="CSGBox3D" parent="Level"]
+[node name="CrouchTunnelRoof" type="CSGBox3D" parent="Level" unique_id=1159359018]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.45, 0)
 size = Vector3(3, 0.5, 8)
 material = SubResource("ShaderMaterial_block")
 
-[node name="LadderTower" type="CSGBox3D" parent="Level"]
+[node name="LadderTower" type="CSGBox3D" parent="Level" unique_id=1040377708]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.5, 10)
 size = Vector3(6, 5, 6)
 material = SubResource("ShaderMaterial_block")
 
-[node name="VaultLow" type="CSGBox3D" parent="Level"]
+[node name="VaultLow" type="CSGBox3D" parent="Level" unique_id=1917927386]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -6)
 size = Vector3(3, 0.6, 0.4)
 material = SubResource("ShaderMaterial_block")
 
-[node name="VaultWaist" type="CSGBox3D" parent="Level"]
+[node name="VaultWaist" type="CSGBox3D" parent="Level" unique_id=583906838]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -11)
 size = Vector3(3, 1, 0.5)
 material = SubResource("ShaderMaterial_block")
 
-[node name="VaultChest" type="CSGBox3D" parent="Level"]
+[node name="VaultChest" type="CSGBox3D" parent="Level" unique_id=1124768791]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, -16)
 size = Vector3(3, 1.15, 0.8)
 material = SubResource("ShaderMaterial_block")
 
-[node name="VaultTooTall" type="CSGBox3D" parent="Level"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -21)
-size = Vector3(3, 2.4, 0.4)
-material = SubResource("ShaderMaterial_block")
-
-[node name="TowerLadder" type="StaticBody3D" parent="."]
+[node name="TowerLadder" type="StaticBody3D" parent="." unique_id=1889548821]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 6.95)
 script = ExtResource("3_ladder")
 Height = 5.0
 
-[node name="FreeLadder" type="StaticBody3D" parent="."]
+[node name="FreeLadder" type="StaticBody3D" parent="." unique_id=143521792]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 10)
 script = ExtResource("3_ladder")
 Height = 3.0
 
-[node name="Player" parent="." node_paths=PackedStringArray("SpeedLabel", "VaultPrompt") instance=ExtResource("2_player")]
+[node name="Player" parent="." unique_id=1064463165 node_paths=PackedStringArray("SpeedLabel", "VaultPrompt") instance=ExtResource("2_player")]
 SpeedLabel = NodePath("../HUD/SpeedLabel")
 VaultPrompt = NodePath("../HUD/VaultPrompt")
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1046855509]
 
-[node name="SpeedLabel" type="Label" parent="HUD"]
+[node name="SpeedLabel" type="Label" parent="HUD" unique_id=311434698]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -141,7 +142,7 @@ text = "0 u/s"
 label_settings = SubResource("LabelSettings_hud")
 horizontal_alignment = 1
 
-[node name="VaultPrompt" type="Label" parent="HUD"]
+[node name="VaultPrompt" type="Label" parent="HUD" unique_id=1122287122]
 visible = false
 anchors_preset = 8
 anchor_left = 0.5
@@ -157,4 +158,3 @@ grow_vertical = 2
 text = "Press [Space] to Vault"
 label_settings = SubResource("LabelSettings_hud")
 horizontal_alignment = 1
-

@@ -9,7 +9,7 @@ namespace Movement.Viewmodel;
 /// The player's first-person hands (docs/hands.md). Child of the player's camera.
 ///
 /// The <c>AnimationPlayer</c> poses the hands in camera space and curls the fingers. While
-/// vaulting, climbing a ladder or crawling it also animates <see cref="PlantWeight"/>, which moves the hands
+/// vaulting, climbing a ladder or a ledge, or crawling it also animates <see cref="PlantWeight"/>, which moves the hands
 /// from that pose to where they hold on in the world (the <c>LeftPlant</c> and <c>RightPlant</c>
 /// markers, placed by <c>PlantFrame</c> on the obstacle's edge or on the ladder), so they stay
 /// put while the body moves past them. Each arm runs from its wrist to a fixed shoulder point behind the camera.
@@ -20,6 +20,7 @@ public partial class ViewmodelHands : Node3D
 	public const string VaultAnimation = "vault";
 	public const string ClimbAnimation = "climb";
 	public const string CrawlAnimation = "crawl";
+	public const string LedgeAnimation = "ledge";
 	public const string BackflipAnimation = "backflip";
 	public const string FrontflipAnimation = "frontflip";
 	public const string SideflipRightAnimation = "sideflip_right";
@@ -75,6 +76,16 @@ public partial class ViewmodelHands : Node3D
 	private const float CrawlStepPhase = 0.35f;
 	/// <summary>Height of a wrist flat on the floor above it, as for the vault plant.</summary>
 	private const float CrawlWristHeight = 0.017f;
+	/// <summary>
+	/// Times in the ledge animation at which the catch, the pull-up and the mantle end; the climb's progress
+	/// is mapped onto them. Must match <c>LEDGE_CAUGHT</c>, <c>LEDGE_PULLED</c> and <c>LEDGE_RELEASED</c> in the generator.
+	/// </summary>
+	private const float LedgeCaughtTime = 0.15f;
+	private const float LedgePulledTime = 0.65f;
+	private const float LedgeReleasedTime = 0.95f;
+	/// <summary>Seconds to blend back to idle when a ledge climb is given up before the hands let go.</summary>
+	private const float LedgeLetGoBlendTime = 0.15f;
+
 	/// <summary>Planted hands turn their fingers outward by this many degrees.</summary>
 	private const float CrawlFingerTurn = 16f;
 	/// <summary>Heel lift (fingers tilting down) midway through a step, in degrees.</summary>
@@ -90,6 +101,8 @@ public partial class ViewmodelHands : Node3D
 	private Side _right;
 	/// <summary>While letting go of a ladder or the floor: where the hands held on, kept while they blend back.</summary>
 	private (Transform3D Left, Transform3D Right)? _letGo;
+	/// <summary>The ledge animation is following a ledge climb.</summary>
+	private bool _ledgeClimb;
 
 	/// <summary>Cycles of the crawl animation so far, from the distance crawled and turned.</summary>
 	private double _crawlCycles;
@@ -130,7 +143,7 @@ public partial class ViewmodelHands : Node3D
 		_animation.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
 		_animation.AnimationFinished += name =>
 		{
-			if (name == VaultAnimation || name == BackflipAnimation || name == FrontflipAnimation || name == SideflipRightAnimation || name == SideflipLeftAnimation)
+			if (name == VaultAnimation || name == LedgeAnimation || name == BackflipAnimation || name == FrontflipAnimation || name == SideflipRightAnimation || name == SideflipLeftAnimation)
 				_animation.Play(IdleAnimation);
 		};
 		_animation.Play(IdleAnimation);
@@ -138,6 +151,7 @@ public partial class ViewmodelHands : Node3D
 		if (Player != null)
 		{
 			Player.VaultStarted += OnVaultStarted;
+			Player.LedgeGrabbed += OnLedgeGrabbed;
 			Player.FlipStarted += OnFlipStarted;
 		}
 	}
@@ -186,9 +200,47 @@ public partial class ViewmodelHands : Node3D
 		_animation.Seek(0.0, update: true);
 	}
 
+	/// <param name="edge">Point on the ledge's top edge, in front of the player's centre.</param>
+	/// <param name="direction">Horizontal direction across the edge, away from the player.</param>
+	private void OnLedgeGrabbed(Vector3 edge, Vector3 direction)
+	{
+		Vector3 right = direction.Cross(Vector3.Up);
+		_plantFrame.GlobalTransform = new Transform3D(new Basis(right, Vector3.Up, -direction), edge);
+
+		_letGo = null;
+		_ledgeClimb = true;
+		_animation.Play(LedgeAnimation, customBlend: 0.05);
+		_animation.Seek(0.0, update: true);
+	}
+
 	public override void _Process(double delta)
 	{
 		// Runs after the player's _Process has moved the camera for this frame.
+		bool ledge = false;
+		if (_ledgeClimb)
+		{
+			bool playing = _animation.CurrentAnimation == LedgeAnimation;
+			if (playing && Player is { IsLedgeClimbing: true })
+			{
+				ledge = true;
+			}
+			else
+			{
+				_ledgeClimb = false;
+				if (playing && Player is { LedgeProgress: >= 3f })
+				{
+					// On the top: the hands let go and the animation runs on back to idle.
+					_animation.Seek(LedgeReleasedTime, update: false);
+				}
+				else if (playing)
+				{
+					// Given up: the hands let go where they held on.
+					_letGo = (_left.Plant.GlobalTransform, _right.Plant.GlobalTransform);
+					_animation.Play(IdleAnimation, customBlend: LedgeLetGoBlendTime);
+				}
+			}
+		}
+
 		Ladder? ladder = Player is { IsVaulting: false } ? Player.CurrentLadder : null;
 		bool crawl = ladder == null && Player is { IsCrawling: true, IsVaulting: false, IsFlipping: false };
 		string current = _animation.CurrentAnimation;
@@ -216,6 +268,10 @@ public partial class ViewmodelHands : Node3D
 		else if (crawl)
 		{
 			Crawl(delta);
+		}
+		else if (ledge)
+		{
+			LedgeClimb(delta);
 		}
 		else
 		{
@@ -294,6 +350,26 @@ public partial class ViewmodelHands : Node3D
 				plant.Position = position;
 			}
 		}
+	}
+
+	/// <summary>
+	/// Sets the ledge animation's time from how far the climb has got, interpolated between physics ticks:
+	/// the catch, pull-up and mantle each map onto their part of the animation, so the hands keep pace
+	/// with however long the pull-up takes.
+	/// </summary>
+	private void LedgeClimb(double delta)
+	{
+		float fraction = (float)Engine.GetPhysicsInterpolationFraction();
+		float progress = Mathf.Lerp(Player!.PreviousLedgeProgress, Player.LedgeProgress, fraction);
+		float time = progress switch
+		{
+			< 1f => progress * LedgeCaughtTime,
+			< 2f => Mathf.Lerp(LedgeCaughtTime, LedgePulledTime, progress - 1f),
+			_ => Mathf.Lerp(LedgePulledTime, LedgeReleasedTime, Mathf.Min(progress - 2f, 1f)),
+		};
+		// Sets the time, but advances by delta from just before it, so the blend into the grab keeps going.
+		_animation.Seek(Math.Max(time - delta, 0.0), update: false);
+		_animation.Advance(delta);
 	}
 
 	/// <summary>Puts the hands down on the floor where they would be at this point of a stride in the crawl's direction.</summary>

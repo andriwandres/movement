@@ -62,7 +62,8 @@ Source has no vault; this is a moveme'nt addition.
 6. **Prompt.** At the end of every physics tick the same checks as rule 2 run (on the ground, not vaulting
    or on a ladder). While they pass, the HUD shows `Press [Space] to Vault` (the player's `VaultPrompt` label,
    also readable as `CanVault`), so the prompt is shown exactly when a jump press would vault.
-   The key name comes from the first key bound to `jump`, on the current keyboard layout.
+   The key name comes from the first key bound to `jump`, on the current keyboard layout. In the air the same
+   label shows `Press [Space] to Grab` when a ledge is in reach (docs/ledge-grab.md).
 
 7. **View dip and hands.** From the start of a vault, for at least 0.12 s and as long as the plant lasts, the view
    pitches down by up to `VaultViewDip` (eased in over `VaultDipInTime`), then back up over `VaultDipOutTime`.
@@ -77,14 +78,13 @@ Straight ahead of the spawn (x = 0), each 3 m wide:
 | `VaultLow` | −6 | 0.6 m | 0.4 m | vault |
 | `VaultWaist` | −11 | 1.0 m | 0.5 m | vault |
 | `VaultChest` | −16 | 1.15 m | 0.8 m | vault |
-| `VaultTooTall` | −21 | 2.4 m | 0.4 m | normal jump |
 
 `Block1` (1 m high, 4 m deep, at x = 8, z = −12) and `Block2` (2 m high, the highest vaultable, at x = 14, z = −20)
 are platforms to vault onto.
 
 ## Manual tests
 - [ ] Walk toward `VaultWaist`: `Press [Space] to Vault` appears once in reach, and disappears when turning more than 30° away, backing off, jumping or vaulting.
-- [ ] The prompt never shows at `VaultTooTall` or on open floor.
+- [ ] The vault prompt never shows in front of the 4 m `Wall` (too tall to vault) or on open floor.
 - [ ] Walk up to each of `VaultLow`, `VaultWaist`, `VaultChest`, face it and press Space: the player pops up and over, landing behind it at ≈ 250 u/s.
 - [ ] Same while looking level over it, straight up, or down at the feet: the player still vaults.
 - [ ] Stand at the end of `VaultWaist` with only a sliver of the body in front of it: the player still vaults.
@@ -92,7 +92,7 @@ are platforms to vault onto.
 - [ ] Bunny hop toward `VaultWaist` and press jump while landing in front of it: the player vaults and gains ≈ 50 u/s.
 - [ ] Face `VaultWaist` about 20° off and vault: the player crosses it straight, not diagonally.
 - [ ] Face `VaultWaist` about 45° off and press Space: normal jump.
-- [ ] Press Space in front of `VaultTooTall`: normal jump.
+- [ ] Press Space standing in front of the `Wall`: normal jump.
 - [ ] Press Space facing `Block1` (front or side) from up to 1.4 m away: the player vaults onto it and stops on top.
 - [ ] Bunny hop into `Block1` and vault: the player flies across it and lands behind it.
 - [ ] Stand in front of `Block2` and press Space: the player climbs up onto it, launching at ≈ 213 u/s, and stops on top.
