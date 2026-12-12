@@ -137,6 +137,29 @@ const CRAWL_STAND_IN_STRIDE := 0.7
 ## Flat on the floor, fingers turned outward like the vault plant.
 const CRAWL_ROT := Vector3(0, -16, 0)
 
+## Running: the arms pump alternately, each hand swinging forward and up toward the middle of the view
+## with the fingers loosely closed, then back down and out of view, the left half a cycle after the right.
+## ViewmodelHands sets the time from the distance run; one cycle is two steps (ViewmodelHands.RunStride).
+## Right-hand keys [position, rotation, fingers] at quarter cycles; the vertical bob is baked in, lowest
+## at the ends of the swing (foot strikes) and highest while passing the middle.
+const RUN_FIST := {
+	"Index": [Vector2(-42, 2), -52, -30],
+	"Middle": [Vector2(-48, 0), -56, -32],
+	"Ring": [Vector2(-54, -2), -58, -34],
+	"Pinky": [Vector2(-60, -5), -60, -35],
+	"Thumb": [Vector3(-30, 10, -45), -22, -28],
+}
+const RUN_KEYS := [
+	# Forward and up, toward the middle of the view, thumb up and the palm turned in.
+	[Vector3(0.12, -0.17, -0.38), Vector3(22, 18, -84), RUN_FIST],
+	# Passing the middle on the way back, a little higher.
+	[Vector3(0.21, -0.215, -0.31), Vector3(10, 10, -68), RUN_FIST],
+	# Back, low and out to the side, below the view.
+	[Vector3(0.28, -0.42, -0.13), Vector3(-22, -6, -55), RELAXED],
+	# Passing the middle on the way forward, a little lower and further in.
+	[Vector3(0.19, -0.235, -0.33), Vector3(6, 12, -70), RELAXED],
+]
+
 ## Ledge grab and climb. ViewmodelHands sets the time from the climb's progress: the catch is played
 ## over [0, LEDGE_CAUGHT], the pull-up over [LEDGE_CAUGHT, LEDGE_PULLED], the mantle over
 ## [LEDGE_PULLED, LEDGE_RELEASED]; after that the animation runs on by itself back to the idle pose.
@@ -190,6 +213,7 @@ func _initialize() -> void:
 	library.add_animation("climb", _climb_animation())
 	library.add_animation("ledge", _ledge_animation())
 	library.add_animation("crawl", _crawl_animation())
+	library.add_animation("run", _run_animation())
 	library.add_animation("backflip", _backflip_animation())
 	library.add_animation("frontflip", _frontflip_animation())
 	library.add_animation("sideflip_right", _sideflip_animation("Right"))
@@ -775,6 +799,30 @@ func _crawl_animation() -> Animation:
 		_add_hand_tracks(anim, side, s, 0.0, hand_keys, finger_keys, [])
 
 	_weight_track(anim, [[0.0, 1.0]])
+	return anim
+
+
+## One running cycle (two steps) in camera space. ViewmodelHands sets the time from the distance run.
+func _run_animation() -> Animation:
+	var anim := Animation.new()
+	anim.length = 1.0
+	anim.loop_mode = Animation.LOOP_LINEAR
+	var count := RUN_KEYS.size()
+
+	for side in ["Right", "Left"]:
+		var s := 1.0 if side == "Right" else -1.0
+		# The left hand is half a cycle behind: forward while the right one is back.
+		var shift := 0 if side == "Right" else int(count * 0.5)
+		var hand_keys := []
+		var finger_keys := []
+		for i in count + 1:
+			var k: Array = RUN_KEYS[(i + shift) % count]
+			var t := float(i) / count
+			hand_keys.append([t, k[0], k[1]])
+			finger_keys.append([t, k[2]])
+		_add_hand_tracks(anim, side, s, 0.0, hand_keys, finger_keys, [])
+
+	_weight_track(anim, [[0.0, 0.0]])
 	return anim
 
 

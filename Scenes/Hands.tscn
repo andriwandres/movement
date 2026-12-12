@@ -2202,6 +2202,259 @@ tracks/38/keys = {
 }
 
 [sub_resource type="Animation" id="Animation_qrs8s"]
+loop_mode = 1
+tracks/0/type = "position_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("RightHand")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0.12, -0.17, -0.38, 0.25, 1, 0.21, -0.215, -0.31, 0.5, 1, 0.28, -0.42, -0.13, 0.75, 1, 0.19, -0.235, -0.33, 1, 1, 0.12, -0.17, -0.38)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("RightHand")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, 0.037301026, 0.2402218, -0.6709323, 0.70053697, 0.25, 1, 0.023429021, 0.12053184, -0.5612427, 0.8184925, 0.5, 1, -0.14529563, -0.13355468, -0.4615016, 0.8649095, 0.75, 1, -0.017236643, 0.11536159, -0.5741338, 0.8104104, 1, 1, 0.037301026, 0.2402218, -0.6709323, 0.70053697)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("RightHand/Index1")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, -0.35831338, 0.016293224, 0.006254383, 0.93343824, 0.25, 1, -0.35831338, 0.016293224, 0.006254383, 0.93343824, 0.5, 1, -0.25873035, 0.025284993, 0.0067750933, 0.9655948, 0.75, 1, -0.25873035, 0.025284993, 0.0067750933, 0.9655948, 1, 1, -0.35831338, 0.016293224, 0.006254383, 0.93343824)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("RightHand/Index1/Index2")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, -0.43837115, 0, 0, 0.89879405, 0.25, 1, -0.43837115, 0, 0, 0.89879405, 0.5, 1, -0.32556814, 0, 0, 0.94551855, 0.75, 1, -0.32556814, 0, 0, 0.94551855, 1, 1, -0.43837115, 0, 0, 0.89879405)
+tracks/4/type = "rotation_3d"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("RightHand/Index1/Index2/Index3")
+tracks/4/interp = 2
+tracks/4/loop_wrap = true
+tracks/4/keys = PackedFloat32Array(0, 1, -0.25881904, 0, 0, 0.9659258, 0.25, 1, -0.25881904, 0, 0, 0.9659258, 0.5, 1, -0.190809, 0, 0, 0.98162717, 0.75, 1, -0.190809, 0, 0, 0.98162717, 1, 1, -0.25881904, 0, 0, 0.9659258)
+tracks/5/type = "rotation_3d"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("RightHand/Middle1")
+tracks/5/interp = 2
+tracks/5/loop_wrap = true
+tracks/5/keys = PackedFloat32Array(0, 1, -0.40673664, 0, 0, 0.9135454, 0.25, 1, -0.40673664, 0, 0, 0.9135454, 0.5, 1, -0.32556814, 0, 0, 0.94551855, 0.75, 1, -0.32556814, 0, 0, 0.94551855, 1, 1, -0.40673664, 0, 0, 0.9135454)
+tracks/6/type = "rotation_3d"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("RightHand/Middle1/Middle2")
+tracks/6/interp = 2
+tracks/6/loop_wrap = true
+tracks/6/keys = PackedFloat32Array(0, 1, -0.46947157, 0, 0, 0.88294756, 0.25, 1, -0.46947157, 0, 0, 0.88294756, 0.5, 1, -0.37460658, 0, 0, 0.92718387, 0.75, 1, -0.37460658, 0, 0, 0.92718387, 1, 1, -0.46947157, 0, 0, 0.88294756)
+tracks/7/type = "rotation_3d"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("RightHand/Middle1/Middle2/Middle3")
+tracks/7/interp = 2
+tracks/7/loop_wrap = true
+tracks/7/keys = PackedFloat32Array(0, 1, -0.27563736, 0, 0, 0.9612617, 0.25, 1, -0.27563736, 0, 0, 0.9612617, 0.5, 1, -0.22495104, 0, 0, 0.97437006, 0.75, 1, -0.22495104, 0, 0, 0.97437006, 1, 1, -0.27563736, 0, 0, 0.9612617)
+tracks/8/type = "rotation_3d"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("RightHand/Ring1")
+tracks/8/interp = 2
+tracks/8/loop_wrap = true
+tracks/8/keys = PackedFloat32Array(0, 1, -0.45392135, -0.015550207, -0.007923226, 0.8908708, 0.25, 1, -0.45392135, -0.015550207, -0.007923226, 0.8908708, 0.5, 1, -0.37447822, -0.024270846, -0.009806057, 0.9268662, 0.75, 1, -0.37447822, -0.024270846, -0.009806057, 0.9268662, 1, 1, -0.45392135, -0.015550207, -0.007923226, 0.8908708)
+tracks/9/type = "rotation_3d"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("RightHand/Ring1/Ring2")
+tracks/9/interp = 2
+tracks/9/loop_wrap = true
+tracks/9/keys = PackedFloat32Array(0, 1, -0.4848096, 0, 0, 0.8746197, 0.25, 1, -0.4848096, 0, 0, 0.8746197, 0.5, 1, -0.40673664, 0, 0, 0.9135454, 0.75, 1, -0.40673664, 0, 0, 0.9135454, 1, 1, -0.4848096, 0, 0, 0.8746197)
+tracks/10/type = "rotation_3d"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("RightHand/Ring1/Ring2/Ring3")
+tracks/10/interp = 2
+tracks/10/loop_wrap = true
+tracks/10/keys = PackedFloat32Array(0, 1, -0.2923717, 0, 0, 0.9563048, 0.25, 1, -0.2923717, 0, 0, 0.9563048, 0.5, 1, -0.2419219, 0, 0, 0.9702957, 0.75, 1, -0.2419219, 0, 0, 0.9702957, 1, 1, -0.2923717, 0, 0, 0.9563048)
+tracks/11/type = "rotation_3d"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("RightHand/Pinky1")
+tracks/11/interp = 2
+tracks/11/loop_wrap = true
+tracks/11/keys = PackedFloat32Array(0, 1, -0.49952412, -0.037775498, -0.021809693, 0.8652011, 0.25, 1, -0.49952412, -0.037775498, -0.021809693, 0.8652011, 0.5, 1, -0.42183, -0.055328768, -0.025800228, 0.9046173, 0.75, 1, -0.42183, -0.055328768, -0.025800228, 0.9046173, 1, 1, -0.49952412, -0.037775498, -0.021809693, 0.8652011)
+tracks/12/type = "rotation_3d"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("RightHand/Pinky1/Pinky2")
+tracks/12/interp = 2
+tracks/12/loop_wrap = true
+tracks/12/keys = PackedFloat32Array(0, 1, -0.5, 0, 0, 0.8660254, 0.25, 1, -0.5, 0, 0, 0.8660254, 0.5, 1, -0.42261827, 0, 0, 0.90630776, 0.75, 1, -0.42261827, 0, 0, 0.90630776, 1, 1, -0.5, 0, 0, 0.8660254)
+tracks/13/type = "rotation_3d"
+tracks/13/imported = false
+tracks/13/enabled = true
+tracks/13/path = NodePath("RightHand/Pinky1/Pinky2/Pinky3")
+tracks/13/interp = 2
+tracks/13/loop_wrap = true
+tracks/13/keys = PackedFloat32Array(0, 1, -0.3007058, 0, 0, 0.95371693, 0.25, 1, -0.3007058, 0, 0, 0.95371693, 0.5, 1, -0.25881904, 0, 0, 0.9659258, 0.75, 1, -0.25881904, 0, 0, 0.9659258, 1, 1, -0.3007058, 0, 0, 0.95371693)
+tracks/14/type = "rotation_3d"
+tracks/14/imported = false
+tracks/14/enabled = true
+tracks/14/path = NodePath("RightHand/Thumb1")
+tracks/14/interp = 2
+tracks/14/loop_wrap = true
+tracks/14/keys = PackedFloat32Array(0, 1, -0.27042428, -0.020891182, -0.34739676, 0.89763564, 0.25, 1, -0.27042428, -0.020891182, -0.34739676, 0.89763564, 0.5, 1, -0.29745921, -0.00944864, -0.37277418, 0.87890154, 0.75, 1, -0.29745921, -0.00944864, -0.37277418, 0.87890154, 1, 1, -0.27042428, -0.020891182, -0.34739676, 0.89763564)
+tracks/15/type = "rotation_3d"
+tracks/15/imported = false
+tracks/15/enabled = true
+tracks/15/path = NodePath("RightHand/Thumb1/Thumb2")
+tracks/15/interp = 2
+tracks/15/loop_wrap = true
+tracks/15/keys = PackedFloat32Array(0, 1, -0.190809, 0, 0, 0.98162717, 0.25, 1, -0.190809, 0, 0, 0.98162717, 0.5, 1, -0.15643448, 0, 0, 0.98768836, 0.75, 1, -0.15643448, 0, 0, 0.98768836, 1, 1, -0.190809, 0, 0, 0.98162717)
+tracks/16/type = "rotation_3d"
+tracks/16/imported = false
+tracks/16/enabled = true
+tracks/16/path = NodePath("RightHand/Thumb1/Thumb2/Thumb3")
+tracks/16/interp = 2
+tracks/16/loop_wrap = true
+tracks/16/keys = PackedFloat32Array(0, 1, -0.2419219, 0, 0, 0.9702957, 0.25, 1, -0.2419219, 0, 0, 0.9702957, 0.5, 1, -0.22495104, 0, 0, 0.97437006, 0.75, 1, -0.22495104, 0, 0, 0.97437006, 1, 1, -0.2419219, 0, 0, 0.9702957)
+tracks/17/type = "position_3d"
+tracks/17/imported = false
+tracks/17/enabled = true
+tracks/17/path = NodePath("LeftHand")
+tracks/17/interp = 2
+tracks/17/loop_wrap = true
+tracks/17/keys = PackedFloat32Array(0, 1, -0.28, -0.42, -0.13, 0.25, 1, -0.19, -0.235, -0.33, 0.5, 1, -0.12, -0.17, -0.38, 0.75, 1, -0.21, -0.215, -0.31, 1, 1, -0.28, -0.42, -0.13)
+tracks/18/type = "rotation_3d"
+tracks/18/imported = false
+tracks/18/enabled = true
+tracks/18/path = NodePath("LeftHand")
+tracks/18/interp = 2
+tracks/18/loop_wrap = true
+tracks/18/keys = PackedFloat32Array(0, 1, -0.14529563, 0.13355468, 0.4615016, 0.8649095, 0.25, 1, -0.017236643, -0.11536159, 0.5741338, 0.8104104, 0.5, 1, 0.037301026, -0.2402218, 0.6709323, 0.70053697, 0.75, 1, 0.023429021, -0.12053184, 0.5612427, 0.8184925, 1, 1, -0.14529563, 0.13355468, 0.4615016, 0.8649095)
+tracks/19/type = "rotation_3d"
+tracks/19/imported = false
+tracks/19/enabled = true
+tracks/19/path = NodePath("LeftHand/Index1")
+tracks/19/interp = 2
+tracks/19/loop_wrap = true
+tracks/19/keys = PackedFloat32Array(0, 1, -0.25873035, -0.025284993, -0.0067750933, 0.9655948, 0.25, 1, -0.25873035, -0.025284993, -0.0067750933, 0.9655948, 0.5, 1, -0.35831338, -0.016293224, -0.006254383, 0.93343824, 0.75, 1, -0.35831338, -0.016293224, -0.006254383, 0.93343824, 1, 1, -0.25873035, -0.025284993, -0.0067750933, 0.9655948)
+tracks/20/type = "rotation_3d"
+tracks/20/imported = false
+tracks/20/enabled = true
+tracks/20/path = NodePath("LeftHand/Index1/Index2")
+tracks/20/interp = 2
+tracks/20/loop_wrap = true
+tracks/20/keys = PackedFloat32Array(0, 1, -0.32556814, 0, 0, 0.94551855, 0.25, 1, -0.32556814, 0, 0, 0.94551855, 0.5, 1, -0.43837115, 0, 0, 0.89879405, 0.75, 1, -0.43837115, 0, 0, 0.89879405, 1, 1, -0.32556814, 0, 0, 0.94551855)
+tracks/21/type = "rotation_3d"
+tracks/21/imported = false
+tracks/21/enabled = true
+tracks/21/path = NodePath("LeftHand/Index1/Index2/Index3")
+tracks/21/interp = 2
+tracks/21/loop_wrap = true
+tracks/21/keys = PackedFloat32Array(0, 1, -0.190809, 0, 0, 0.98162717, 0.25, 1, -0.190809, 0, 0, 0.98162717, 0.5, 1, -0.25881904, 0, 0, 0.9659258, 0.75, 1, -0.25881904, 0, 0, 0.9659258, 1, 1, -0.190809, 0, 0, 0.98162717)
+tracks/22/type = "rotation_3d"
+tracks/22/imported = false
+tracks/22/enabled = true
+tracks/22/path = NodePath("LeftHand/Middle1")
+tracks/22/interp = 2
+tracks/22/loop_wrap = true
+tracks/22/keys = PackedFloat32Array(0, 1, -0.32556814, 0, 0, 0.94551855, 0.25, 1, -0.32556814, 0, 0, 0.94551855, 0.5, 1, -0.40673664, 0, 0, 0.9135454, 0.75, 1, -0.40673664, 0, 0, 0.9135454, 1, 1, -0.32556814, 0, 0, 0.94551855)
+tracks/23/type = "rotation_3d"
+tracks/23/imported = false
+tracks/23/enabled = true
+tracks/23/path = NodePath("LeftHand/Middle1/Middle2")
+tracks/23/interp = 2
+tracks/23/loop_wrap = true
+tracks/23/keys = PackedFloat32Array(0, 1, -0.37460658, 0, 0, 0.92718387, 0.25, 1, -0.37460658, 0, 0, 0.92718387, 0.5, 1, -0.46947157, 0, 0, 0.88294756, 0.75, 1, -0.46947157, 0, 0, 0.88294756, 1, 1, -0.37460658, 0, 0, 0.92718387)
+tracks/24/type = "rotation_3d"
+tracks/24/imported = false
+tracks/24/enabled = true
+tracks/24/path = NodePath("LeftHand/Middle1/Middle2/Middle3")
+tracks/24/interp = 2
+tracks/24/loop_wrap = true
+tracks/24/keys = PackedFloat32Array(0, 1, -0.22495104, 0, 0, 0.97437006, 0.25, 1, -0.22495104, 0, 0, 0.97437006, 0.5, 1, -0.27563736, 0, 0, 0.9612617, 0.75, 1, -0.27563736, 0, 0, 0.9612617, 1, 1, -0.22495104, 0, 0, 0.97437006)
+tracks/25/type = "rotation_3d"
+tracks/25/imported = false
+tracks/25/enabled = true
+tracks/25/path = NodePath("LeftHand/Ring1")
+tracks/25/interp = 2
+tracks/25/loop_wrap = true
+tracks/25/keys = PackedFloat32Array(0, 1, -0.37447822, 0.024270846, 0.009806057, 0.9268662, 0.25, 1, -0.37447822, 0.024270846, 0.009806057, 0.9268662, 0.5, 1, -0.45392135, 0.015550207, 0.007923226, 0.8908708, 0.75, 1, -0.45392135, 0.015550207, 0.007923226, 0.8908708, 1, 1, -0.37447822, 0.024270846, 0.009806057, 0.9268662)
+tracks/26/type = "rotation_3d"
+tracks/26/imported = false
+tracks/26/enabled = true
+tracks/26/path = NodePath("LeftHand/Ring1/Ring2")
+tracks/26/interp = 2
+tracks/26/loop_wrap = true
+tracks/26/keys = PackedFloat32Array(0, 1, -0.40673664, 0, 0, 0.9135454, 0.25, 1, -0.40673664, 0, 0, 0.9135454, 0.5, 1, -0.4848096, 0, 0, 0.8746197, 0.75, 1, -0.4848096, 0, 0, 0.8746197, 1, 1, -0.40673664, 0, 0, 0.9135454)
+tracks/27/type = "rotation_3d"
+tracks/27/imported = false
+tracks/27/enabled = true
+tracks/27/path = NodePath("LeftHand/Ring1/Ring2/Ring3")
+tracks/27/interp = 2
+tracks/27/loop_wrap = true
+tracks/27/keys = PackedFloat32Array(0, 1, -0.2419219, 0, 0, 0.9702957, 0.25, 1, -0.2419219, 0, 0, 0.9702957, 0.5, 1, -0.2923717, 0, 0, 0.9563048, 0.75, 1, -0.2923717, 0, 0, 0.9563048, 1, 1, -0.2419219, 0, 0, 0.9702957)
+tracks/28/type = "rotation_3d"
+tracks/28/imported = false
+tracks/28/enabled = true
+tracks/28/path = NodePath("LeftHand/Pinky1")
+tracks/28/interp = 2
+tracks/28/loop_wrap = true
+tracks/28/keys = PackedFloat32Array(0, 1, -0.42183, 0.055328768, 0.025800228, 0.9046173, 0.25, 1, -0.42183, 0.055328768, 0.025800228, 0.9046173, 0.5, 1, -0.49952412, 0.037775498, 0.021809693, 0.8652011, 0.75, 1, -0.49952412, 0.037775498, 0.021809693, 0.8652011, 1, 1, -0.42183, 0.055328768, 0.025800228, 0.9046173)
+tracks/29/type = "rotation_3d"
+tracks/29/imported = false
+tracks/29/enabled = true
+tracks/29/path = NodePath("LeftHand/Pinky1/Pinky2")
+tracks/29/interp = 2
+tracks/29/loop_wrap = true
+tracks/29/keys = PackedFloat32Array(0, 1, -0.42261827, 0, 0, 0.90630776, 0.25, 1, -0.42261827, 0, 0, 0.90630776, 0.5, 1, -0.5, 0, 0, 0.8660254, 0.75, 1, -0.5, 0, 0, 0.8660254, 1, 1, -0.42261827, 0, 0, 0.90630776)
+tracks/30/type = "rotation_3d"
+tracks/30/imported = false
+tracks/30/enabled = true
+tracks/30/path = NodePath("LeftHand/Pinky1/Pinky2/Pinky3")
+tracks/30/interp = 2
+tracks/30/loop_wrap = true
+tracks/30/keys = PackedFloat32Array(0, 1, -0.25881904, 0, 0, 0.9659258, 0.25, 1, -0.25881904, 0, 0, 0.9659258, 0.5, 1, -0.3007058, 0, 0, 0.95371693, 0.75, 1, -0.3007058, 0, 0, 0.95371693, 1, 1, -0.25881904, 0, 0, 0.9659258)
+tracks/31/type = "rotation_3d"
+tracks/31/imported = false
+tracks/31/enabled = true
+tracks/31/path = NodePath("LeftHand/Thumb1")
+tracks/31/interp = 2
+tracks/31/loop_wrap = true
+tracks/31/keys = PackedFloat32Array(0, 1, -0.29745921, 0.00944864, 0.37277418, 0.87890154, 0.25, 1, -0.29745921, 0.00944864, 0.37277418, 0.87890154, 0.5, 1, -0.27042428, 0.020891182, 0.34739676, 0.89763564, 0.75, 1, -0.27042428, 0.020891182, 0.34739676, 0.89763564, 1, 1, -0.29745921, 0.00944864, 0.37277418, 0.87890154)
+tracks/32/type = "rotation_3d"
+tracks/32/imported = false
+tracks/32/enabled = true
+tracks/32/path = NodePath("LeftHand/Thumb1/Thumb2")
+tracks/32/interp = 2
+tracks/32/loop_wrap = true
+tracks/32/keys = PackedFloat32Array(0, 1, -0.15643448, 0, 0, 0.98768836, 0.25, 1, -0.15643448, 0, 0, 0.98768836, 0.5, 1, -0.190809, 0, 0, 0.98162717, 0.75, 1, -0.190809, 0, 0, 0.98162717, 1, 1, -0.15643448, 0, 0, 0.98768836)
+tracks/33/type = "rotation_3d"
+tracks/33/imported = false
+tracks/33/enabled = true
+tracks/33/path = NodePath("LeftHand/Thumb1/Thumb2/Thumb3")
+tracks/33/interp = 2
+tracks/33/loop_wrap = true
+tracks/33/keys = PackedFloat32Array(0, 1, -0.22495104, 0, 0, 0.97437006, 0.25, 1, -0.22495104, 0, 0, 0.97437006, 0.5, 1, -0.2419219, 0, 0, 0.9702957, 0.75, 1, -0.2419219, 0, 0, 0.9702957, 1, 1, -0.22495104, 0, 0, 0.97437006)
+tracks/34/type = "value"
+tracks/34/imported = false
+tracks/34/enabled = true
+tracks/34/path = NodePath(".:PlantWeight")
+tracks/34/interp = 1
+tracks/34/loop_wrap = true
+tracks/34/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(-2),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Animation_al5e8"]
 tracks/0/type = "position_3d"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -2453,7 +2706,7 @@ tracks/34/keys = {
 "values": [0.0]
 }
 
-[sub_resource type="Animation" id="Animation_al5e8"]
+[sub_resource type="Animation" id="Animation_3clwa"]
 tracks/0/type = "position_3d"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -2705,7 +2958,7 @@ tracks/34/keys = {
 "values": [0.0]
 }
 
-[sub_resource type="Animation" id="Animation_3clwa"]
+[sub_resource type="Animation" id="Animation_4w436"]
 length = 0.55
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -2986,7 +3239,7 @@ tracks/38/keys = {
 "values": [0.0, 1.0, 1.0, 0.0, 0.0]
 }
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_4w436"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_lp5wa"]
 _data = {
 &"RESET": SubResource("Animation_f6yds"),
 &"backflip": SubResource("Animation_lqf0t"),
@@ -2995,379 +3248,380 @@ _data = {
 &"frontflip": SubResource("Animation_crrhm"),
 &"idle": SubResource("Animation_xmr2j"),
 &"ledge": SubResource("Animation_o40ej"),
-&"sideflip_left": SubResource("Animation_qrs8s"),
-&"sideflip_right": SubResource("Animation_al5e8"),
-&"vault": SubResource("Animation_3clwa")
+&"run": SubResource("Animation_qrs8s"),
+&"sideflip_left": SubResource("Animation_al5e8"),
+&"sideflip_right": SubResource("Animation_3clwa"),
+&"vault": SubResource("Animation_4w436")
 }
 
-[node name="Hands" type="Node3D" unique_id=1433799737]
+[node name="Hands" type="Node3D" unique_id=500954948]
 script = ExtResource("1_pyapy")
 
-[node name="RightHand" type="Node3D" parent="." unique_id=222739791]
+[node name="RightHand" type="Node3D" parent="." unique_id=2056288804]
 transform = Transform3D(0.935865, 0.33804432, 0.09941248, -0.29389265, 0.90450853, -0.309017, -0.19438088, 0.2599816, 0.94584656, 0.2, -0.23, -0.32)
 
-[node name="Palm" type="MeshInstance3D" parent="RightHand" unique_id=732734005]
+[node name="Palm" type="MeshInstance3D" parent="RightHand" unique_id=1451986220]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -0.36, 0, 1, -1.57361e-08, 0, 0, -0.047)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_fk55s")
 
-[node name="Thenar" type="MeshInstance3D" parent="RightHand" unique_id=412513670]
+[node name="Thenar" type="MeshInstance3D" parent="RightHand" unique_id=96618748]
 transform = Transform3D(1, 0, 0, 0, 0.62, 0, 0, 0, 1.3, -0.022, -0.007, -0.03)
 cast_shadow = 0
 mesh = SubResource("SphereMesh_nrjwh")
 
-[node name="Index1" type="Node3D" parent="RightHand" unique_id=985400243]
+[node name="Index1" type="Node3D" parent="RightHand" unique_id=1328822786]
 transform = Transform3D(0.9986295, -0.02616798, 0.04532427, 0, 0.8660254, 0.5, -0.05233596, -0.49931476, 0.8648385, -0.027, 0.002, -0.09)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Index1" unique_id=698018865]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Index1" unique_id=1389839587]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.021)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_v73tf")
 
-[node name="Index2" type="Node3D" parent="RightHand/Index1" unique_id=339300324]
+[node name="Index2" type="Node3D" parent="RightHand/Index1" unique_id=799413929]
 transform = Transform3D(1, 0, 0, 0, 0.7880108, 0.6156615, 0, -0.6156615, 0.7880108, 0, 0, -0.042)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Index1/Index2" unique_id=518451657]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Index1/Index2" unique_id=2005598808]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0125)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_nca1x")
 
-[node name="Index3" type="Node3D" parent="RightHand/Index1/Index2" unique_id=849095844]
+[node name="Index3" type="Node3D" parent="RightHand/Index1/Index2" unique_id=104940423]
 transform = Transform3D(1, 0, 0, 0, 0.92718387, 0.37460658, 0, -0.37460658, 0.92718387, 0, 0, -0.025)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Index1/Index2/Index3" unique_id=1470427679]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Index1/Index2/Index3" unique_id=1022108968]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0105)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_sthv6")
 
-[node name="Nail" type="MeshInstance3D" parent="RightHand/Index1/Index2/Index3" unique_id=661213415]
+[node name="Nail" type="MeshInstance3D" parent="RightHand/Index1/Index2/Index3" unique_id=2006888181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0060021, -0.01302)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_vn6oe")
 
-[node name="Middle1" type="Node3D" parent="RightHand" unique_id=1203369800]
+[node name="Middle1" type="Node3D" parent="RightHand" unique_id=259559959]
 transform = Transform3D(1, 0, 0, 0, 0.7880108, 0.6156615, 0, -0.6156615, 0.7880108, -0.008, 0.003, -0.095)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Middle1" unique_id=876340195]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Middle1" unique_id=1899521695]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.023)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_wc2fc")
 
-[node name="Middle2" type="Node3D" parent="RightHand/Middle1" unique_id=1677422869]
+[node name="Middle2" type="Node3D" parent="RightHand/Middle1" unique_id=2101939326]
 transform = Transform3D(1, 0, 0, 0, 0.7193398, 0.6946584, 0, -0.6946584, 0.7193398, 0, 0, -0.046)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Middle1/Middle2" unique_id=2124107222]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Middle1/Middle2" unique_id=1955914054]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0145)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_l2xpn")
 
-[node name="Middle3" type="Node3D" parent="RightHand/Middle1/Middle2" unique_id=87765491]
+[node name="Middle3" type="Node3D" parent="RightHand/Middle1/Middle2" unique_id=1788985605]
 transform = Transform3D(1, 0, 0, 0, 0.89879405, 0.43837115, 0, -0.43837115, 0.89879405, 0, 0, -0.029)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Middle1/Middle2/Middle3" unique_id=2112983911]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Middle1/Middle2/Middle3" unique_id=1759952513]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0115)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_gfgfn")
 
-[node name="Nail" type="MeshInstance3D" parent="RightHand/Middle1/Middle2/Middle3" unique_id=1767197579]
+[node name="Nail" type="MeshInstance3D" parent="RightHand/Middle1/Middle2/Middle3" unique_id=256956771]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00619164, -0.01426)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_84rrs")
 
-[node name="Ring1" type="Node3D" parent="RightHand" unique_id=2079482972]
+[node name="Ring1" type="Node3D" parent="RightHand" unique_id=1854730254]
 transform = Transform3D(0.9986295, 0.036355615, -0.037647337, 0, 0.7193398, 0.6946584, 0.05233596, -0.6937064, 0.7183539, 0.012, 0.002, -0.091)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Ring1" unique_id=1553985601]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Ring1" unique_id=1422646810]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0215)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_i0h0b")
 
-[node name="Ring2" type="Node3D" parent="RightHand/Ring1" unique_id=1774326932]
+[node name="Ring2" type="Node3D" parent="RightHand/Ring1" unique_id=996057913]
 transform = Transform3D(1, 0, 0, 0, 0.66913056, 0.74314487, 0, -0.74314487, 0.66913056, 0, 0, -0.043)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Ring1/Ring2" unique_id=57070259]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Ring1/Ring2" unique_id=1870291657]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0135)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_bvrr5")
 
-[node name="Ring3" type="Node3D" parent="RightHand/Ring1/Ring2" unique_id=1187301172]
+[node name="Ring3" type="Node3D" parent="RightHand/Ring1/Ring2" unique_id=67275047]
 transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, 0, 0, -0.027)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Ring1/Ring2/Ring3" unique_id=1112618824]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Ring1/Ring2/Ring3" unique_id=1554172338]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.011)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_aneia")
 
-[node name="Nail" type="MeshInstance3D" parent="RightHand/Ring1/Ring2/Ring3" unique_id=1383589135]
+[node name="Nail" type="MeshInstance3D" parent="RightHand/Ring1/Ring2/Ring3" unique_id=922997675]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00581256, -0.01364)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_xxfo0")
 
-[node name="Pinky1" type="Node3D" parent="RightHand" unique_id=701519403]
+[node name="Pinky1" type="Node3D" parent="RightHand" unique_id=184960367]
 transform = Transform3D(0.99254614, 0.09335734, -0.07833611, 0, 0.64278764, 0.76604444, 0.12186935, -0.76033443, 0.6379964, 0.03, 0, -0.082)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Pinky1" unique_id=1309918712]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Pinky1" unique_id=981631650]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.017)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_8m65u")
 
-[node name="Pinky2" type="Node3D" parent="RightHand/Pinky1" unique_id=1286138213]
+[node name="Pinky2" type="Node3D" parent="RightHand/Pinky1" unique_id=870192814]
 transform = Transform3D(1, 0, 0, 0, 0.64278764, 0.76604444, 0, -0.76604444, 0.64278764, 0, 0, -0.034)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Pinky1/Pinky2" unique_id=1669353866]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Pinky1/Pinky2" unique_id=1673011969]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0105)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_cw4e2")
 
-[node name="Pinky3" type="Node3D" parent="RightHand/Pinky1/Pinky2" unique_id=1156313845]
+[node name="Pinky3" type="Node3D" parent="RightHand/Pinky1/Pinky2" unique_id=1248248165]
 transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 0, -0.021)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Pinky1/Pinky2/Pinky3" unique_id=1544189833]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Pinky1/Pinky2/Pinky3" unique_id=2092385389]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0095)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_qn2j1")
 
-[node name="Nail" type="MeshInstance3D" parent="RightHand/Pinky1/Pinky2/Pinky3" unique_id=1192110154]
+[node name="Nail" type="MeshInstance3D" parent="RightHand/Pinky1/Pinky2/Pinky3" unique_id=458438452]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00518076, -0.01178)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_yoio7")
 
-[node name="Thumb1" type="Node3D" parent="RightHand" unique_id=1880124029]
+[node name="Thumb1" type="Node3D" parent="RightHand" unique_id=36656843]
 transform = Transform3D(0.7219003, 0.66088486, 0.20516141, -0.6496425, 0.5451148, 0.52991927, 0.23837909, -0.51583046, 0.82285744, -0.03, -0.008, -0.022)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Thumb1" unique_id=1182751455]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Thumb1" unique_id=442879692]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.021)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_g1f4b")
 
-[node name="Thumb2" type="Node3D" parent="RightHand/Thumb1" unique_id=581360915]
+[node name="Thumb2" type="Node3D" parent="RightHand/Thumb1" unique_id=573048121]
 transform = Transform3D(1, 0, 0, 0, 0.95105654, 0.309017, 0, -0.309017, 0.95105654, 0, 0, -0.042)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Thumb1/Thumb2" unique_id=1478346050]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Thumb1/Thumb2" unique_id=1480674045]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.016)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_gtxtg")
 
-[node name="Thumb3" type="Node3D" parent="RightHand/Thumb1/Thumb2" unique_id=96972683]
+[node name="Thumb3" type="Node3D" parent="RightHand/Thumb1/Thumb2" unique_id=1459562551]
 transform = Transform3D(1, 0, 0, 0, 0.89879405, 0.43837115, 0, -0.43837115, 0.89879405, 0, 0, -0.032)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Thumb1/Thumb2/Thumb3" unique_id=1682656598]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Thumb1/Thumb2/Thumb3" unique_id=985517040]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0135)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_ivcyd")
 
-[node name="Nail" type="MeshInstance3D" parent="RightHand/Thumb1/Thumb2/Thumb3" unique_id=1655230760]
+[node name="Nail" type="MeshInstance3D" parent="RightHand/Thumb1/Thumb2/Thumb3" unique_id=135175314]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0078975, -0.01674)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_hqlgv")
 
-[node name="Arm" type="Node3D" parent="RightHand" unique_id=1598183049]
+[node name="Arm" type="Node3D" parent="RightHand" unique_id=622389400]
 
-[node name="Forearm" type="MeshInstance3D" parent="RightHand/Arm" unique_id=923811589]
+[node name="Forearm" type="MeshInstance3D" parent="RightHand/Arm" unique_id=1634689807]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -0.78, 0, 1, -3.409488e-08, 0, 0, 0.06)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_if0tu")
 
-[node name="Cuff" type="MeshInstance3D" parent="RightHand/Arm" unique_id=307498858]
+[node name="Cuff" type="MeshInstance3D" parent="RightHand/Arm" unique_id=1114745451]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.082)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_svhul")
 
-[node name="Sleeve" type="Node3D" parent="RightHand/Arm" unique_id=1161791643]
+[node name="Sleeve" type="Node3D" parent="RightHand/Arm" unique_id=1662430245]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.4, 0, 0, 0.07)
 
-[node name="Mesh" type="MeshInstance3D" parent="RightHand/Arm/Sleeve" unique_id=404721849]
+[node name="Mesh" type="MeshInstance3D" parent="RightHand/Arm/Sleeve" unique_id=1296576603]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.5)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_6r7r0")
 
-[node name="LeftHand" type="Node3D" parent="." unique_id=1988000105]
+[node name="LeftHand" type="Node3D" parent="." unique_id=607141871]
 transform = Transform3D(0.935865, -0.33804432, -0.09941248, 0.29389265, 0.90450853, -0.309017, 0.19438088, 0.2599816, 0.94584656, -0.2, -0.23, -0.32)
 
-[node name="Palm" type="MeshInstance3D" parent="LeftHand" unique_id=219775541]
+[node name="Palm" type="MeshInstance3D" parent="LeftHand" unique_id=1685669747]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -0.36, 0, 1, -1.57361e-08, 0, 0, -0.047)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_0qodx")
 
-[node name="Thenar" type="MeshInstance3D" parent="LeftHand" unique_id=101900003]
+[node name="Thenar" type="MeshInstance3D" parent="LeftHand" unique_id=1583208288]
 transform = Transform3D(1, 0, 0, 0, 0.62, 0, 0, 0, 1.3, 0.022, -0.007, -0.03)
 cast_shadow = 0
 mesh = SubResource("SphereMesh_68f0h")
 
-[node name="Index1" type="Node3D" parent="LeftHand" unique_id=244685171]
+[node name="Index1" type="Node3D" parent="LeftHand" unique_id=1522737439]
 transform = Transform3D(0.9986295, 0.02616798, -0.04532427, 0, 0.8660254, 0.5, 0.05233596, -0.49931476, 0.8648385, 0.027, 0.002, -0.09)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Index1" unique_id=396654332]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Index1" unique_id=1340353038]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.021)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_sy6p2")
 
-[node name="Index2" type="Node3D" parent="LeftHand/Index1" unique_id=1349008926]
+[node name="Index2" type="Node3D" parent="LeftHand/Index1" unique_id=1650813203]
 transform = Transform3D(1, 0, 0, 0, 0.7880108, 0.6156615, 0, -0.6156615, 0.7880108, 0, 0, -0.042)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Index1/Index2" unique_id=508974154]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Index1/Index2" unique_id=1963633749]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0125)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_am8e1")
 
-[node name="Index3" type="Node3D" parent="LeftHand/Index1/Index2" unique_id=41378297]
+[node name="Index3" type="Node3D" parent="LeftHand/Index1/Index2" unique_id=234492808]
 transform = Transform3D(1, 0, 0, 0, 0.92718387, 0.37460658, 0, -0.37460658, 0.92718387, 0, 0, -0.025)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Index1/Index2/Index3" unique_id=1385129268]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Index1/Index2/Index3" unique_id=1259828278]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0105)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_lbcif")
 
-[node name="Nail" type="MeshInstance3D" parent="LeftHand/Index1/Index2/Index3" unique_id=60706685]
+[node name="Nail" type="MeshInstance3D" parent="LeftHand/Index1/Index2/Index3" unique_id=1893581661]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0060021, -0.01302)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_lus8o")
 
-[node name="Middle1" type="Node3D" parent="LeftHand" unique_id=1925029162]
+[node name="Middle1" type="Node3D" parent="LeftHand" unique_id=591962336]
 transform = Transform3D(1, 0, 0, 0, 0.7880108, 0.6156615, 0, -0.6156615, 0.7880108, 0.008, 0.003, -0.095)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Middle1" unique_id=442545461]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Middle1" unique_id=1401633857]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.023)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_6xccy")
 
-[node name="Middle2" type="Node3D" parent="LeftHand/Middle1" unique_id=1398392658]
+[node name="Middle2" type="Node3D" parent="LeftHand/Middle1" unique_id=1013945319]
 transform = Transform3D(1, 0, 0, 0, 0.7193398, 0.6946584, 0, -0.6946584, 0.7193398, 0, 0, -0.046)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Middle1/Middle2" unique_id=1894911467]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Middle1/Middle2" unique_id=769901143]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0145)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_5eril")
 
-[node name="Middle3" type="Node3D" parent="LeftHand/Middle1/Middle2" unique_id=798018279]
+[node name="Middle3" type="Node3D" parent="LeftHand/Middle1/Middle2" unique_id=884563405]
 transform = Transform3D(1, 0, 0, 0, 0.89879405, 0.43837115, 0, -0.43837115, 0.89879405, 0, 0, -0.029)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Middle1/Middle2/Middle3" unique_id=1777609012]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Middle1/Middle2/Middle3" unique_id=1072516697]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0115)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_37407")
 
-[node name="Nail" type="MeshInstance3D" parent="LeftHand/Middle1/Middle2/Middle3" unique_id=1829849025]
+[node name="Nail" type="MeshInstance3D" parent="LeftHand/Middle1/Middle2/Middle3" unique_id=1970964989]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00619164, -0.01426)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_8vlyi")
 
-[node name="Ring1" type="Node3D" parent="LeftHand" unique_id=1388508931]
+[node name="Ring1" type="Node3D" parent="LeftHand" unique_id=687425998]
 transform = Transform3D(0.9986295, -0.036355615, 0.037647337, 0, 0.7193398, 0.6946584, -0.05233596, -0.6937064, 0.7183539, -0.012, 0.002, -0.091)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Ring1" unique_id=980582120]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Ring1" unique_id=472093352]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0215)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_772qd")
 
-[node name="Ring2" type="Node3D" parent="LeftHand/Ring1" unique_id=1244282821]
+[node name="Ring2" type="Node3D" parent="LeftHand/Ring1" unique_id=175910147]
 transform = Transform3D(1, 0, 0, 0, 0.66913056, 0.74314487, 0, -0.74314487, 0.66913056, 0, 0, -0.043)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Ring1/Ring2" unique_id=1476563091]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Ring1/Ring2" unique_id=992321080]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0135)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_br1b4")
 
-[node name="Ring3" type="Node3D" parent="LeftHand/Ring1/Ring2" unique_id=1001322006]
+[node name="Ring3" type="Node3D" parent="LeftHand/Ring1/Ring2" unique_id=1002068622]
 transform = Transform3D(1, 0, 0, 0, 0.88294756, 0.46947157, 0, -0.46947157, 0.88294756, 0, 0, -0.027)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Ring1/Ring2/Ring3" unique_id=1812845853]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Ring1/Ring2/Ring3" unique_id=1096139023]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.011)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_egt6n")
 
-[node name="Nail" type="MeshInstance3D" parent="LeftHand/Ring1/Ring2/Ring3" unique_id=588466452]
+[node name="Nail" type="MeshInstance3D" parent="LeftHand/Ring1/Ring2/Ring3" unique_id=893042725]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00581256, -0.01364)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_daa2x")
 
-[node name="Pinky1" type="Node3D" parent="LeftHand" unique_id=793843673]
+[node name="Pinky1" type="Node3D" parent="LeftHand" unique_id=330151695]
 transform = Transform3D(0.99254614, -0.09335734, 0.07833611, 0, 0.64278764, 0.76604444, -0.12186935, -0.76033443, 0.6379964, -0.03, 0, -0.082)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Pinky1" unique_id=308272309]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Pinky1" unique_id=425623342]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.017)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_725wj")
 
-[node name="Pinky2" type="Node3D" parent="LeftHand/Pinky1" unique_id=560463299]
+[node name="Pinky2" type="Node3D" parent="LeftHand/Pinky1" unique_id=287684125]
 transform = Transform3D(1, 0, 0, 0, 0.64278764, 0.76604444, 0, -0.76604444, 0.64278764, 0, 0, -0.034)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Pinky1/Pinky2" unique_id=2091110497]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Pinky1/Pinky2" unique_id=802635473]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0105)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_c8cku")
 
-[node name="Pinky3" type="Node3D" parent="LeftHand/Pinky1/Pinky2" unique_id=1916686118]
+[node name="Pinky3" type="Node3D" parent="LeftHand/Pinky1/Pinky2" unique_id=1143337120]
 transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 0, -0.021)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Pinky1/Pinky2/Pinky3" unique_id=1573701729]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Pinky1/Pinky2/Pinky3" unique_id=786435125]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0095)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_cw7fd")
 
-[node name="Nail" type="MeshInstance3D" parent="LeftHand/Pinky1/Pinky2/Pinky3" unique_id=1485004554]
+[node name="Nail" type="MeshInstance3D" parent="LeftHand/Pinky1/Pinky2/Pinky3" unique_id=546115181]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00518076, -0.01178)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_330pm")
 
-[node name="Thumb1" type="Node3D" parent="LeftHand" unique_id=1885489622]
+[node name="Thumb1" type="Node3D" parent="LeftHand" unique_id=1389332092]
 transform = Transform3D(0.7219003, -0.66088486, -0.20516141, 0.6496425, 0.5451148, 0.52991927, -0.23837909, -0.51583046, 0.82285744, 0.03, -0.008, -0.022)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Thumb1" unique_id=690990943]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Thumb1" unique_id=32448710]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.021)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_p71hn")
 
-[node name="Thumb2" type="Node3D" parent="LeftHand/Thumb1" unique_id=853669164]
+[node name="Thumb2" type="Node3D" parent="LeftHand/Thumb1" unique_id=1041693735]
 transform = Transform3D(1, 0, 0, 0, 0.95105654, 0.309017, 0, -0.309017, 0.95105654, 0, 0, -0.042)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Thumb1/Thumb2" unique_id=1775370168]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Thumb1/Thumb2" unique_id=1973676249]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.016)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_1h62q")
 
-[node name="Thumb3" type="Node3D" parent="LeftHand/Thumb1/Thumb2" unique_id=445978349]
+[node name="Thumb3" type="Node3D" parent="LeftHand/Thumb1/Thumb2" unique_id=1110549957]
 transform = Transform3D(1, 0, 0, 0, 0.89879405, 0.43837115, 0, -0.43837115, 0.89879405, 0, 0, -0.032)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Thumb1/Thumb2/Thumb3" unique_id=2015700776]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Thumb1/Thumb2/Thumb3" unique_id=1241203177]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.0135)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_cvqvc")
 
-[node name="Nail" type="MeshInstance3D" parent="LeftHand/Thumb1/Thumb2/Thumb3" unique_id=686874355]
+[node name="Nail" type="MeshInstance3D" parent="LeftHand/Thumb1/Thumb2/Thumb3" unique_id=1478584651]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0078975, -0.01674)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_a7fci")
 
-[node name="Arm" type="Node3D" parent="LeftHand" unique_id=562763683]
+[node name="Arm" type="Node3D" parent="LeftHand" unique_id=1369712753]
 
-[node name="Forearm" type="MeshInstance3D" parent="LeftHand/Arm" unique_id=1886434734]
+[node name="Forearm" type="MeshInstance3D" parent="LeftHand/Arm" unique_id=1539102912]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -0.78, 0, 1, -3.409488e-08, 0, 0, 0.06)
 cast_shadow = 0
 mesh = SubResource("CapsuleMesh_uw18l")
 
-[node name="Cuff" type="MeshInstance3D" parent="LeftHand/Arm" unique_id=1668028461]
+[node name="Cuff" type="MeshInstance3D" parent="LeftHand/Arm" unique_id=1507882411]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.082)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_y1vg4")
 
-[node name="Sleeve" type="Node3D" parent="LeftHand/Arm" unique_id=382661027]
+[node name="Sleeve" type="Node3D" parent="LeftHand/Arm" unique_id=764247186]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.4, 0, 0, 0.07)
 
-[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Arm/Sleeve" unique_id=421275120]
+[node name="Mesh" type="MeshInstance3D" parent="LeftHand/Arm/Sleeve" unique_id=540092325]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.5)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_yo8bg")
 
-[node name="PlantFrame" type="Node3D" parent="." unique_id=1504599902]
+[node name="PlantFrame" type="Node3D" parent="." unique_id=1913552073]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, -0.5)
 
-[node name="RightPlant" type="Node3D" parent="PlantFrame" unique_id=1371993762]
+[node name="RightPlant" type="Node3D" parent="PlantFrame" unique_id=1030501420]
 transform = Transform3D(0.9612617, 0, -0.27563736, 0, 1, 0, 0.27563736, 0, 0.9612617, 0.22, 0.017, -0.05)
 
-[node name="LeftPlant" type="Node3D" parent="PlantFrame" unique_id=130564549]
+[node name="LeftPlant" type="Node3D" parent="PlantFrame" unique_id=367887357]
 transform = Transform3D(0.9612617, 0, 0.27563736, 0, 1, 0, -0.27563736, 0, 0.9612617, -0.22, 0.017, -0.05)
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=351591812]
-libraries/ = SubResource("AnimationLibrary_4w436")
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1870284671]
+libraries/ = SubResource("AnimationLibrary_lp5wa")
 autoplay = &"idle"

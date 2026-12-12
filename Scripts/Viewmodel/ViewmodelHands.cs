@@ -9,6 +9,7 @@ namespace Movement.Viewmodel;
 /// The player's first-person hands (docs/hands.md). Child of the player's camera.
 ///
 /// The <c>AnimationPlayer</c> poses the hands in camera space and curls the fingers. While
+/// running it pumps the arms in step with the distance run. While
 /// vaulting, climbing a ladder or a ledge, or crawling it also animates <see cref="PlantWeight"/>, which moves the hands
 /// from that pose to where they hold on in the world (the <c>LeftPlant</c> and <c>RightPlant</c>
 /// markers, placed by <c>PlantFrame</c> on the obstacle's edge or on the ladder), so they stay
@@ -21,6 +22,7 @@ public partial class ViewmodelHands : Node3D
 	public const string ClimbAnimation = "climb";
 	public const string CrawlAnimation = "crawl";
 	public const string LedgeAnimation = "ledge";
+	public const string RunAnimation = "run";
 	public const string BackflipAnimation = "backflip";
 	public const string FrontflipAnimation = "frontflip";
 	public const string SideflipRightAnimation = "sideflip_right";
@@ -56,6 +58,18 @@ public partial class ViewmodelHands : Node3D
 	[Export] public float CrawlSettleTime = 0.15f;
 	/// <summary>Seconds to blend the hands down onto the floor when starting to crawl, and back when stopping.</summary>
 	[Export] public float CrawlBlendTime = 0.2f;
+	/// <summary>Distance run in one cycle of the run animation: two steps, one arm swing back and forth.</summary>
+	[Export] public float RunStride = 3.6f;
+	/// <summary>Horizontal speed (m/s) on the ground from which the hands start running.</summary>
+	[Export] public float RunMinSpeed = 3f;
+	/// <summary>Below this speed (m/s) running hands go back to the idle pose; under <see cref="RunMinSpeed"/>, so they do not flicker in between.</summary>
+	[Export] public float RunStopSpeed = 2f;
+	/// <summary>Seconds on the ground, fast enough, before the hands start running; a bunny hop's touch of the ground is shorter.</summary>
+	[Export] public float RunStartDelay = 0.1f;
+	/// <summary>Seconds in the air (a step down, a bump) before running hands go back to the idle pose.</summary>
+	[Export] public float RunAirGrace = 0.12f;
+	/// <summary>Seconds to blend into running and back.</summary>
+	[Export] public float RunBlendTime = 0.2f;
 	/// <summary>Camera-space shoulder points the arms reach back to; behind and below the view.</summary>
 	[Export] public Vector3 LeftShoulder = new(-0.2f, -0.3f, 0.15f);
 	[Export] public Vector3 RightShoulder = new(0.2f, -0.3f, 0.15f);
@@ -110,6 +124,14 @@ public partial class ViewmodelHands : Node3D
 	private float _crawlLastYaw;
 	private readonly CrawlHand _crawlLeft = new(-1f, 0.5f);
 	private readonly CrawlHand _crawlRight = new(1f, 0f);
+
+	/// <summary>Cycles of the run animation so far, from the distance run.</summary>
+	private double _runCycles;
+	private Vector3 _runLastPosition;
+	/// <summary>Seconds on the ground and fast enough to run, so far.</summary>
+	private double _runReadyTime;
+	/// <summary>Seconds since the player was last on the ground.</summary>
+	private double _runAirTime;
 
 	private readonly record struct Side(Node3D Hand, Node3D Plant, Node3D Arm, Node3D Sleeve);
 
@@ -261,6 +283,18 @@ public partial class ViewmodelHands : Node3D
 			_animation.Play(IdleAnimation, customBlend: current == ClimbAnimation ? ClimbBlendTime : CrawlBlendTime);
 		}
 
+		// Always updated, so its timers are current when nothing else is playing.
+		bool run = Running(current, delta) && ladder == null && !crawl && !ledge;
+		if (run && current == IdleAnimation && _letGo == null)
+		{
+			StartRun();
+			_animation.Play(RunAnimation, customBlend: RunBlendTime);
+		}
+		else if (!run && current == RunAnimation)
+		{
+			_animation.Play(IdleAnimation, customBlend: RunBlendTime);
+		}
+
 		if (ladder != null)
 		{
 			Climb(ladder, Player!.LadderNormal, delta);
@@ -272,6 +306,10 @@ public partial class ViewmodelHands : Node3D
 		else if (ledge)
 		{
 			LedgeClimb(delta);
+		}
+		else if (_animation.CurrentAnimation == RunAnimation)
+		{
+			Run(delta);
 		}
 		else
 		{
@@ -369,6 +407,51 @@ public partial class ViewmodelHands : Node3D
 		};
 		// Sets the time, but advances by delta from just before it, so the blend into the grab keeps going.
 		_animation.Seek(Math.Max(time - delta, 0.0), update: false);
+		_animation.Advance(delta);
+	}
+
+	/// <summary>
+	/// Whether the hands should run: on the ground, standing, and moving fast enough, for at least
+	/// <see cref="RunStartDelay"/> to start; once running, until slower than <see cref="RunStopSpeed"/>
+	/// or in the air for longer than <see cref="RunAirGrace"/>.
+	/// </summary>
+	private bool Running(string current, double delta)
+	{
+		if (Player is not { IsCrouched: false, IsVaulting: false, IsFlipping: false, IsLedgeClimbing: false, IsOnLadder: false })
+		{
+			_runReadyTime = 0.0;
+			return false;
+		}
+
+		bool onFloor = Player.IsOnFloor();
+		_runAirTime = onFloor ? 0.0 : _runAirTime + delta;
+		float speed = Player.HorizontalSpeed;
+		_runReadyTime = onFloor && speed >= RunMinSpeed ? _runReadyTime + delta : 0.0;
+
+		if (current == RunAnimation)
+			return _runAirTime <= RunAirGrace && speed >= RunStopSpeed;
+		return _runReadyTime >= RunStartDelay;
+	}
+
+	private void StartRun()
+	{
+		// Both hands passing the middle, near their idle pose, so the blend in is short.
+		_runCycles = 0.25;
+		_runLastPosition = GlobalPosition;
+	}
+
+	/// <summary>Advances the run animation by the horizontal distance the camera moved since the last frame.</summary>
+	private void Run(double delta)
+	{
+		Vector3 moved = GlobalPosition - _runLastPosition;
+		moved.Y = 0f;
+		_runLastPosition = GlobalPosition;
+		_runCycles += moved.Length() / Mathf.Max(RunStride, 0.01f);
+
+		// Sets the time to the phase, but advances by delta from just before it, so the blend in keeps going.
+		double length = _animation.CurrentAnimationLength;
+		double time = Mathf.PosMod(_runCycles, 1.0) * length;
+		_animation.Seek(Mathf.PosMod(time - delta, length), update: false);
 		_animation.Advance(delta);
 	}
 
