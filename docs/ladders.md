@@ -40,6 +40,7 @@ Any side face of the box can be climbed.
    about ¾ s into the climb.
 4. **Leaving.**
    - *Jump:* velocity becomes `LadderJumpSpeed` straight away from the face.
+   - *Flip (F):* a backflip off the ladder, pushing away from the face and up (docs/flips.md, Ladder backflip).
    - *Top:* once the hull rises past the ladder, normal movement resumes with the climb speed
      still upward; holding forward carries the player onto the ledge behind the ladder.
    - *Sides:* strafing (at 50 u/s by default) past the ladder's edge drops the player off,

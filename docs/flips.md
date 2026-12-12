@@ -15,7 +15,7 @@ are meant to be added as further `PlayerController.FlipKind` values, each with i
 5. **Hands.** `FlipStarted(kind, duration)` (duration = wind-up + flip) makes the hands play `backflip`, stretched to it:
    sideways with thumbs up they swing back behind the back, then thrust up through the view to overhead with spread
    fingers, and come back to the idle pose.
-6. **Ladder.** Grabbing a ladder mid-flip ends the flip.
+6. **Ladder.** Grabbing a ladder mid-flip ends the flip. Pressing F *on* a ladder backflips off it (see Ladder backflip).
 7. **In the air.** A flip can also start in the air, but only while still rising (vertical speed above 0); the momentum rule picks backflip or frontflip as on the ground. It has no wind-up and no push-off: velocity is unchanged and the view turns. The hands start at the launch point of their animation: for a backflip they thrust straight up, for a frontflip they start behind the back and come back round. Falling, nothing happens.
 8. **No re-flip.** A new flip needs no flip in progress.
 
@@ -85,3 +85,21 @@ An exact diagonal (equal sideways and forward or backward speed) is not a side f
 - [ ] Run forward, then strafe right and let go of forward; press F while the speed is mostly to the right: side flip to the right.
 - [ ] Walk backwards, then strafe right and let go of back; press F while the speed is still mostly backwards: backflip.
 - [ ] Strafe right while looking down, press F: the roll stays level with the horizon, not tilted with the view.
+
+## Ladder backflip
+Pressing F while on a ladder (`IsOnLadder`) always backflips off it, whatever the momentum or where the player looks.
+A jump press on the same tick wins and pushes off the ladder as usual.
+- **No wind-up.** The player lets go at once: velocity becomes `LadderBackflipAwaySpeed` straight away from the ladder face (horizontally) plus `BackflipUpSpeed` up. Normal air movement applies afterwards.
+- **View.** The same backwards somersault as a backflip, over `BackflipDuration`.
+- **Hands.** `FlipStarted(Back, 0, BackflipDuration)`: like a flip started in the air, the hands start at the launch of `backflip`, letting go of the rungs and thrusting up.
+- **No pull back.** While the flip lasts and the player is in the air, the move keys do not steer back toward the ladder (the part of the wish direction pointing at it is dropped). Otherwise forward, still held from climbing, would brake the push-off within a few ticks (Source air acceleration) and grab the ladder again. Strafing still works.
+
+| Name | Default | |
+|---|---|---|
+| `LadderBackflipAwaySpeed` | 4 m/s | Horizontal speed away from the ladder face (157 u/s; a ladder jump is 6.86). |
+
+- [ ] Climb `FreeLadder` holding forward, press F: the hands let go and thrust up, the player pushes off up and away and the view somersaults backwards; they land ≈ 3 m from the ladder, not back on it.
+- [ ] Hang on a ladder with no keys held, press F: the same.
+- [ ] Climb with the view turned away from the ladder (looking down while walking down from the tower top), press F: the player still pushes off away from the face.
+- [ ] Press jump and F together on a ladder: a ladder jump, no flip.
+- [ ] Backflip off a ladder, strafe during the flip: the player drifts sideways.

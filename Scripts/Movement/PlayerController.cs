@@ -149,6 +149,8 @@ public partial class PlayerController : CharacterBody3D
 	[Export] public float BackflipDuckDepth = 0.3f;
 	/// <summary>Seconds for the view to spring back up after the launch.</summary>
 	[Export] public float BackflipDuckRecoverTime = 0.12f;
+	/// <summary>Horizontal speed away from the ladder face when backflipping off a ladder; the upward speed is <see cref="BackflipUpSpeed"/>. 157 u/s.</summary>
+	[Export] public float LadderBackflipAwaySpeed = 4f;
 
 	/// <summary>Upward speed of a frontflip, done when flipping with forward momentum. The forward momentum is kept.</summary>
 	[Export] public float FrontflipUpSpeed = 8.2f;
@@ -284,6 +286,8 @@ public partial class PlayerController : CharacterBody3D
 	private float _windupLeft;
 	/// <summary>How far the view has sunk for the wind-up, 0 to 1; eased when applied.</summary>
 	private float _flipDuck;
+	/// <summary>Horizontal unit direction away from the ladder a backflip left; zero for other flips. Only meaningful while <see cref="IsFlipping"/>.</summary>
+	private Vector3 _flipAwayFrom;
 
 	/// <summary>A flip is turning the view. Ends after the flip's duration, or when a ladder is grabbed.</summary>
 	public bool IsFlipping { get; private set; }
@@ -461,6 +465,10 @@ public partial class PlayerController : CharacterBody3D
 		Vector2 input = Input.GetVector("move_left", "move_right", "move_forward", "move_back");
 		var yawBasis = new Basis(Vector3.Up, _yaw);
 		Vector3 wish = yawBasis * new Vector3(input.X, 0f, input.Y);
+		// After a backflip off a ladder, the move keys do not steer back toward it while the flip lasts,
+		// so forward held from climbing does not pull the player straight back onto the ladder.
+		if (IsFlipping && _flipAwayFrom != Vector3.Zero && !grounded)
+			wish = MovementMath.RemoveOpposing(wish, _flipAwayFrom);
 		float wishSpeed = Mathf.Min(wish.Length(), 1f) * MaxGroundSpeed;
 		Vector3 wishDir = wish.LengthSquared() > 0f ? wish.Normalized() : Vector3.Zero;
 
@@ -493,6 +501,10 @@ public partial class PlayerController : CharacterBody3D
 				velocity = _ladderNormal * LadderJumpSpeed;
 				IsOnLadder = false;
 				_jumpBuffer = 0f;
+			}
+			else if (wantFlip)
+			{
+				velocity = StartLadderBackflip();
 			}
 			else
 			{
@@ -542,6 +554,7 @@ public partial class PlayerController : CharacterBody3D
 			IsFlipping = true;
 			_flipTime = 0f;
 			_flipBuffer = 0f;
+			_flipAwayFrom = Vector3.Zero;
 			EmitSignal(SignalName.FlipStarted, (int)_flipKind, 0f, FlipDuration(_flipKind));
 		}
 		if (_windupLeft > 0f)
@@ -652,7 +665,27 @@ public partial class PlayerController : CharacterBody3D
 
 		IsFlipping = true;
 		_flipTime = 0f;
+		_flipAwayFrom = Vector3.Zero;
 		return velocity;
+	}
+
+	/// <summary>
+	/// Backflip off the ladder being climbed (docs/flips.md): no wind-up, the player lets go and pushes
+	/// off the face at <see cref="LadderBackflipAwaySpeed"/>, up at <see cref="BackflipUpSpeed"/>, and the
+	/// view turns a backwards somersault. Returns the new velocity.
+	/// </summary>
+	private Vector3 StartLadderBackflip()
+	{
+		Vector3 away = new Vector3(_ladderNormal.X, 0f, _ladderNormal.Z).Normalized();
+		IsOnLadder = false;
+		_flipKind = FlipKind.Back;
+		_flipBuffer = 0f;
+		_flipAwayFrom = away;
+		IsFlipping = true;
+		_flipTime = 0f;
+		// Like a flip started in the air, the hands start at the launch: they let go of the rungs and thrust up.
+		EmitSignal(SignalName.FlipStarted, (int)FlipKind.Back, 0f, BackflipDuration);
+		return away * LadderBackflipAwaySpeed + Vector3.Up * BackflipUpSpeed;
 	}
 
 	/// <summary>

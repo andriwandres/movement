@@ -126,6 +126,13 @@ public static class MovementMath
 		return Mathf.Lerp(1f, minFactor, t);
 	}
 
+	/// <summary>Removes the part of <paramref name="v"/> that points against the unit direction <paramref name="dir"/>; the rest is kept.</summary>
+	public static Vector3 RemoveOpposing(Vector3 v, Vector3 dir)
+	{
+		float along = v.Dot(dir);
+		return along < 0f ? v - dir * along : v;
+	}
+
 	/// <summary>Clamps horizontal speed to <paramref name="maxSpeed"/>, keeping vertical velocity.</summary>
 	public static Vector3 ClampHorizontal(Vector3 velocity, float maxSpeed)
 	{
