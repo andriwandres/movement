@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 [autoload]
 
 LevelSelect="*res://Scripts/World/LevelSelect.cs"
+MainMenu="*res://Scenes/MainMenu.tscn"
 
 [dotnet]
 

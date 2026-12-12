@@ -151,6 +151,8 @@ public partial class PlayerController : CharacterBody3D
 	[Export] public float BackflipDuckRecoverTime = 0.12f;
 	/// <summary>Horizontal speed away from the ladder face when backflipping off a ladder; the upward speed is <see cref="BackflipUpSpeed"/>. 157 u/s.</summary>
 	[Export] public float LadderBackflipAwaySpeed = 4f;
+	/// <summary>Largest angle, in degrees, between the view yaw and the direction into the ladder face at which a ladder backflip is possible.</summary>
+	[Export(PropertyHint.Range, "0,89,1")] public float MaxLadderBackflipAngle = 60f;
 
 	/// <summary>Upward speed of a frontflip, done when flipping with forward momentum. The forward momentum is kept.</summary>
 	[Export] public float FrontflipUpSpeed = 8.2f;
@@ -410,10 +412,7 @@ public partial class PlayerController : CharacterBody3D
 			_pitch -= Mathf.DegToRad(motion.Relative.Y * degPerPixel);
 			_pitch = Mathf.Clamp(_pitch, Mathf.DegToRad(-89f), Mathf.DegToRad(89f));
 		}
-		else if (@event.IsActionPressed("ui_cancel"))
-		{
-			Input.MouseMode = Input.MouseModeEnum.Visible;
-		}
+		// Escape (ui_cancel) is handled by the main menu (Scripts/UI/MainMenu.cs), which frees the mouse.
 		else if (@event is InputEventMouseButton { Pressed: true } && Input.MouseMode != Input.MouseModeEnum.Captured)
 		{
 			Input.MouseMode = Input.MouseModeEnum.Captured;
@@ -502,7 +501,7 @@ public partial class PlayerController : CharacterBody3D
 				IsOnLadder = false;
 				_jumpBuffer = 0f;
 			}
-			else if (wantFlip)
+			else if (wantFlip && IsFacingLadder())
 			{
 				velocity = StartLadderBackflip();
 			}
@@ -667,6 +666,14 @@ public partial class PlayerController : CharacterBody3D
 		_flipTime = 0f;
 		_flipAwayFrom = Vector3.Zero;
 		return velocity;
+	}
+
+	/// <summary>Whether the view yaw is within <see cref="MaxLadderBackflipAngle"/> of the direction into the ladder face.</summary>
+	private bool IsFacingLadder()
+	{
+		Vector3 into = -new Vector3(_ladderNormal.X, 0f, _ladderNormal.Z).Normalized();
+		Vector3 viewDir = new Basis(Vector3.Up, _yaw) * Vector3.Forward;
+		return viewDir.Dot(into) >= Mathf.Cos(Mathf.DegToRad(MaxLadderBackflipAngle));
 	}
 
 	/// <summary>

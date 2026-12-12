@@ -87,7 +87,8 @@ An exact diagonal (equal sideways and forward or backward speed) is not a side f
 - [ ] Strafe right while looking down, press F: the roll stays level with the horizon, not tilted with the view.
 
 ## Ladder backflip
-Pressing F while on a ladder (`IsOnLadder`) always backflips off it, whatever the momentum or where the player looks.
+Pressing F while on a ladder (`IsOnLadder`) and facing it (view yaw within `MaxLadderBackflipAngle` of the direction into the face) backflips off it, whatever the momentum.
+Facing away, F does nothing and the player keeps climbing.
 A jump press on the same tick wins and pushes off the ladder as usual.
 - **No wind-up.** The player lets go at once: velocity becomes `LadderBackflipAwaySpeed` straight away from the ladder face (horizontally) plus `BackflipUpSpeed` up. Normal air movement applies afterwards.
 - **View.** The same backwards somersault as a backflip, over `BackflipDuration`.
@@ -97,9 +98,11 @@ A jump press on the same tick wins and pushes off the ladder as usual.
 | Name | Default | |
 |---|---|---|
 | `LadderBackflipAwaySpeed` | 4 m/s | Horizontal speed away from the ladder face (157 u/s; a ladder jump is 6.86). |
+| `MaxLadderBackflipAngle` | 60° | Largest angle between the view yaw and the direction into the ladder face at which F backflips. |
 
 - [ ] Climb `FreeLadder` holding forward, press F: the hands let go and thrust up, the player pushes off up and away and the view somersaults backwards; they land ≈ 3 m from the ladder, not back on it.
 - [ ] Hang on a ladder with no keys held, press F: the same.
-- [ ] Climb with the view turned away from the ladder (looking down while walking down from the tower top), press F: the player still pushes off away from the face.
+- [ ] Climb with the view turned away from the ladder (looking down while walking down from the tower top), press F: nothing happens, the player stays on the ladder.
+- [ ] On a ladder, look sideways along it (about 90° off), press F: nothing happens. Turn back toward the ladder, press F: the backflip.
 - [ ] Press jump and F together on a ladder: a ladder jump, no flip.
 - [ ] Backflip off a ladder, strafe during the flip: the player drifts sideways.
