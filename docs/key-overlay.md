@@ -7,7 +7,7 @@ QWERTY keyboard (on a straight grid, without the stagger between the rows), each
         Forward
           [W]               [R] Respawn  (•0-)--Jump / Vault / Climb
 Left [A] [S] [D] Right      [F] Flip     (    )
-          Back
+        Back     [C] Set checkpoint
 [CTRL] Crouch [    SPACE    ] Jump / Vault / Climb
 ```
 
@@ -25,6 +25,7 @@ the text, so it does not read as the right button's.
 | SPACE | `jump`         | Jump / Vault / Climb | right        |
 | R     | `respawn`      | Respawn              | right        |
 | CTRL  | `crouch`       | Crouch               | right        |
+| C     | `checkpoint`   | Set checkpoint       | right        |
 
 While a key's action is held, its cap lights up in the menu's orange and its text turns fully white.
 
@@ -34,10 +35,11 @@ builds its controls in code: a key cap (`PanelContainer` with a `StyleBoxFlat`) 
 `Layout()`:
 - The keys are on a straight grid: W over S, R over F. A real keyboard staggers its rows (W sits over the gap
   between A and S), which looked unaligned here.
-- The space bar is two rows below the A row and starts under D, as on a keyboard. It ends under F.
+- C is in the Z row, one key right of D, in the gap between the D and F columns, with "Set checkpoint" to its right.
+- The space bar is in the row below C and starts under D, as on a keyboard. It ends under F.
 - CTRL (1.5 keys wide) is in the space bar's row at the left edge, as on a keyboard, with "Crouch" between it
   and the space bar. When that text does not fit before D, as now, the space bar starts a little later.
-- The texts use the rows left out: "Forward" is in the number row above W, "Back" in the Z row below S.
+- The texts use the keys left out: "Forward" is in the number row above W, "Back" in the Z row below S.
 - D and F (and R with F) are pushed apart by the width of "Right", so its text fits between them.
 
 Every frame it checks `Input.IsActionPressed` for each action, so the cap follows the action rather than the
@@ -58,9 +60,9 @@ The main menu hides it like the other HUD layers.
 
 ## Manual tests
 - [ ] Start the game: the overlay is hidden behind the menu. Press Play: it shows in the top-left corner.
-- [ ] The keys sit as on a keyboard, on a grid: W over S, R over F, the space bar under D to F; no text overlaps
+- [ ] The keys sit as on a keyboard, on a grid: W over S, R over F, C between D and F one row lower, the space bar under D to F; no text overlaps
       a key.
-- [ ] Hold each of W, A, S, D, F, Space and Ctrl: its cap lights up while held and goes dark on release.
+- [ ] Hold each of W, A, S, D, F, C, Space and Ctrl: its cap lights up while held and goes dark on release.
 - [ ] Press R: the level reloads, and R lights while held.
 - [ ] The mouse's text reads "Jump / Vault / Climb", joined to the wheel by a line.
 - [ ] Texts, key letters and the mouse's lines are sharp, not blurry.

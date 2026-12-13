@@ -351,6 +351,16 @@ public partial class PlayerController : CharacterBody3D
 		_yaw = Rotation.Y;
 		Rotation = Vector3.Zero; // The body never rotates; yaw only affects wishDir and the camera.
 
+		// After a respawn, start at the checkpoint set in this level, if any (docs/checkpoints.md).
+		if (LevelSelect.TryGetCheckpoint(LevelPath, out LevelSelect.Checkpoint checkpoint))
+		{
+			GlobalPosition = checkpoint.Position;
+			_yaw = checkpoint.Yaw;
+			_pitch = checkpoint.Pitch;
+			ResetPhysicsInterpolation(); // Appear there, rather than glide over from the level's spawn.
+			PlaceCheckpointFlag(checkpoint.Position);
+		}
+
 		if (Hull?.Shape is BoxShape3D box)
 		{
 			_standShape = new BoxShape3D { Size = box.Size };
@@ -429,6 +439,45 @@ public partial class PlayerController : CharacterBody3D
 			_jumpBuffer = JumpBufferTime;
 		if (@event.IsActionPressed("flip"))
 			_flipBuffer = JumpBufferTime;
+
+		if (@event.IsActionPressed("checkpoint"))
+			SetCheckpoint();
+	}
+
+	/// <summary>Path of the level the player is in, which a checkpoint belongs to.</summary>
+	private string LevelPath => (Owner ?? this).SceneFilePath;
+
+	/// <summary>
+	/// Makes where the player stands, and where it looks, the respawn point (docs/checkpoints.md). Only on the
+	/// floor and where the standing hull fits, so a respawn, which starts standing and still, never starts in a
+	/// fall, a ceiling or a vault.
+	/// </summary>
+	private void SetCheckpoint()
+	{
+		bool busy = IsVaulting || IsLedgeClimbing || IsOnLadder;
+		if (busy || !IsOnFloor() || !StandingHullFits(0f))
+			return;
+
+		LevelSelect.SetCheckpoint(new LevelSelect.Checkpoint(LevelPath, GlobalPosition, _yaw, _pitch));
+		PlaceCheckpointFlag(GlobalPosition);
+	}
+
+	/// <summary>The flag marking the checkpoint, once one is set or respawned at.</summary>
+	private CheckpointFlag? _checkpointFlag;
+
+	/// <summary>
+	/// Puts the checkpoint flag at <paramref name="position"/>, the player's feet, making it the first time.
+	/// It is a child of the level, so the next respawn frees it with the level and the new player makes its own.
+	/// </summary>
+	private void PlaceCheckpointFlag(Vector3 position)
+	{
+		if (_checkpointFlag == null || !IsInstanceValid(_checkpointFlag))
+		{
+			_checkpointFlag = new CheckpointFlag { Player = this };
+			// Deferred: in _Ready the level is still adding its children and refuses new ones.
+			(Owner ?? this).CallDeferred(Node.MethodName.AddChild, _checkpointFlag);
+		}
+		_checkpointFlag.Position = position; // Top level, so this is the world position.
 	}
 
 	public override void _PhysicsProcess(double delta)

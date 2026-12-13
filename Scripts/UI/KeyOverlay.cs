@@ -23,10 +23,11 @@ public partial class KeyOverlay : CanvasLayer
 		("SPACE", "jump", "Jump / Vault / Climb", Side.Right),
 		("R", "respawn", "Respawn", Side.Right),
 		("CTRL", "crouch", "Crouch", Side.Right),
+		("C", "checkpoint", "Set checkpoint", Side.Right),
 	};
 
 	// Indices into Keys, for the layout.
-	private const int W = 0, A = 1, S = 2, D = 3, F = 4, Space = 5, R = 6, Ctrl = 7;
+	private const int W = 0, A = 1, S = 2, D = 3, F = 4, Space = 5, R = 6, Ctrl = 7, C = 8;
 
 	/// <summary>Top-left corner of the overlay.</summary>
 	private static readonly Vector2 Origin = new(16, 12);
@@ -152,10 +153,10 @@ public partial class KeyOverlay : CanvasLayer
 
 	/// <summary>
 	/// Places the caps as on a QWERTY keyboard, but on a grid without the stagger between the rows: W over S,
-	/// R over F, and the space bar two rows below, starting under D. CTRL is in the space bar's row at the left
-	/// edge, with "Crouch" between it and the space bar; if that text is too long, the space bar starts later.
-	/// The rows left out hold the texts: "Forward" in the number row above W, "Back" in the Z row below S. D and
-	/// F (and R with F) are pushed apart to make room for "Right".
+	/// R over F, C in the row below, one key right of D (between D and F), and the space bar in the row below C,
+	/// starting under D. CTRL is in the space bar's row at the left edge, with "Crouch" between it and the space
+	/// bar; if that text is too long, the space bar starts later. "Forward" is in the number row above W, "Back"
+	/// in the Z row below S. D and F (and R with F) are pushed apart to make room for "Right".
 	/// </summary>
 	private void Layout()
 	{
@@ -164,7 +165,8 @@ public partial class KeyOverlay : CanvasLayer
 
 		float qRow = textHeight + LabelGap;
 		float aRow = qRow + CapSize.Y + KeyGap;
-		float spaceRow = aRow + CapSize.Y + LabelGap + textHeight + LabelGap;
+		float zRow = aRow + CapSize.Y + KeyGap;
+		float spaceRow = zRow + CapSize.Y + KeyGap;
 
 		float a = _functionLabels[A].GetMinimumSize().X + LabelGap;
 		float d = a + 2 * unit;
@@ -176,6 +178,7 @@ public partial class KeyOverlay : CanvasLayer
 		PlaceCap(S, new Vector2(a + unit, aRow), CapSize.X);
 		PlaceCap(D, new Vector2(d, aRow), CapSize.X);
 		PlaceCap(F, new Vector2(f, aRow), CapSize.X);
+		PlaceCap(C, new Vector2(d + unit, zRow), CapSize.X);
 		float ctrlWidth = 1.5f * CapSize.X;
 		float space = Mathf.Max(d, ctrlWidth + LabelGap + _functionLabels[Ctrl].GetMinimumSize().X + 2 * LabelGap);
 		PlaceCap(Ctrl, new Vector2(0, spaceRow), ctrlWidth);
