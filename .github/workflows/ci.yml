@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build C#
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # nuget.config points at the Godot editor's bundled packages on Windows. That folder does not
+      # exist here, and restore fails on a missing source; the same packages are on nuget.org.
+      - name: Drop local Godot package source
+        run: dotnet nuget remove source GodotSharp --configfile nuget.config
+
+      - name: Build
+        run: dotnet build Movement.csproj --configuration Release -warnaserror
+
+  godot:
+    name: Godot scene check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Drop local Godot package source
+        run: dotnet nuget remove source GodotSharp --configfile nuget.config
+
+      - name: Build
+        run: dotnet build Movement.csproj --configuration Debug
+
+      - name: Read Godot version
+        id: godot
+        run: |
+          version=$(sed -n 's|.*Sdk="Godot.NET.Sdk/\([^"]*\)".*|\1|p' Movement.csproj)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Godot $version"
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ steps.godot.outputs.version }}-mono-linux-x86_64
+
+      - name: Download Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        env:
+          VERSION: ${{ steps.godot.outputs.version }}
+        run: |
+          name="Godot_v${VERSION}-stable_mono_linux_x86_64"
+          curl --fail --location --silent --show-error --output /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${VERSION}-stable/${name}.zip"
+          unzip -q /tmp/godot.zip -d /tmp
+          mv "/tmp/${name}" ~/godot
+          mv ~/godot/Godot_v${VERSION}-stable_mono_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Import assets
+        run: ~/godot/godot --headless --path . --import
+
+      - name: Load every scene
+        run: ~/godot/godot --headless --path . --script res://Tools/check_scenes.gd
