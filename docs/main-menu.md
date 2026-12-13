@@ -1,7 +1,8 @@
 # Main menu
 
-The game starts in the main menu: the heading and a **Play** button over the playground, seen
-from a camera that circles the level high above it. Play starts the game where the player spawns.
+The game starts in the main menu: the heading, a **Play** and a **Quit** button over the playground, seen
+from a camera that circles the level high above it. Play starts the game where the player spawns; Quit shuts
+the game down.
 
 The heading first reads "Move me not". After 1 second the words crash together: "Move" and "not" pull back
 and slam into "me", the "t" crushes the "o" against the "n" and the "o" bursts into pieces. "n" and "t" bounce
@@ -9,8 +10,8 @@ back, and one piece of the "o" hops over the "n" into the gap as the apostrophe:
 when the game starts; opened again from the game, the menu reads "Moveme'nt" straight away.
 
 During the game, `Escape` returns to the menu. The game is paused where it was left, the camera circles the
-current level, and the menu shows **Resume** in place of Play, and a **Quit** button that shuts the game down.
-`Escape` in that menu resumes too.
+current level, and the menu shows **Resume** in place of Play, and Quit as before. `Escape` in that menu
+resumes too.
 
 ## How it works
 `MainMenu` is an autoload scene (`Scenes/MainMenu.tscn`, script `Scripts/UI/MainMenu.cs`) that runs while
@@ -39,7 +40,7 @@ in the script, and distances are fractions of the font size. The "o"'s pieces ar
 font, not cut from the glyph.
 
 ## Manual tests
-- [ ] Start the game: the menu shows "Move me not" and Play, no Quit; the camera circles the playground; no
+- [ ] Start the game: the menu shows "Move me not", Play and Quit; the camera circles the playground; no
       HUD or key overlay is visible; the mouse is free.
 - [ ] After 1 second the words crash together, the "o" bursts and an apostrophe lands: "Moveme'nt".
 - [ ] Press Play: the player stands at the fountain, the mouse is captured, the HUD is back.
@@ -48,4 +49,4 @@ font, not cut from the glyph.
 - [ ] Press Resume (or `Escape`): the player is where they were, with the speed they had.
 - [ ] Press `R`: the player respawns at the fountain and the view stays the player's, not the menu's orbit.
 - [ ] Respawn (`R`), then press `Escape` and Resume: the menu opens and closes normally, no error in the output.
-- [ ] Press Quit: the game closes.
+- [ ] Press Quit, both right at the start and after `Escape` during the game: the game closes.

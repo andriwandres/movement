@@ -7,8 +7,8 @@ namespace Movement.UI;
 /// Autoload with the main menu (docs/main-menu.md). The game starts with the menu open over the level, seen
 /// from <see cref="Camera"/> circling high above it. While the menu is open the tree is paused, the level's
 /// HUD and the key overlay are hidden and the mouse is free. <c>ui_cancel</c> (Escape) during
-/// the game opens the menu again with "Resume" in place of "Play" and a "Quit" button; Escape in that menu
-/// resumes.
+/// the game opens the menu again with "Resume" in place of "Play"; Escape in that menu resumes. The "Quit"
+/// button is always shown.
 /// </summary>
 public partial class MainMenu : Node
 {
@@ -20,7 +20,7 @@ public partial class MainMenu : Node
 	[Export] public MenuTitle? Title;
 	/// <summary>"Play" at the start, "Resume" after that.</summary>
 	[Export] public Button? PlayButton;
-	/// <summary>Shuts the game down; only shown once the game has started.</summary>
+	/// <summary>Shuts the game down; shown whenever the menu is open.</summary>
 	[Export] public Button? QuitButton;
 
 	/// <summary>The point the camera circles around and looks at.</summary>
@@ -108,8 +108,6 @@ public partial class MainMenu : Node
 			Title?.Play();
 		if (PlayButton != null)
 			PlayButton.Text = _started ? "Resume" : "Play";
-		if (QuitButton != null)
-			QuitButton.Visible = _started;
 		if (Ui != null)
 			Ui.Visible = true;
 
