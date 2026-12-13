@@ -23,6 +23,11 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # Godot runs `dotnet publish` during the export. Build servers it would leave running keep
+  # Godot's output open, and Godot then does not exit after the export.
+  MSBUILDDISABLENODEREUSE: 1
+  DOTNET_CLI_USE_MSBUILD_SERVER: 0
+  UseSharedCompilation: false
 
 jobs:
   release:
@@ -155,6 +160,22 @@ jobs:
           ls -la build/macos
           unzip -l build/macos/Movement.zip | grep -q '\.app/Contents/MacOS/'
 
+      # When Godot cannot build the C# code (for example without Movement.slnx) it only warns and
+      # still exits successfully. The game then crashes as soon as it loads a script, so make sure
+      # every build carries the compiled game.
+      - name: Check the builds contain the C# code
+        run: |
+          for file in build/windows/Movement.exe build/linux/Movement.x86_64; do
+            if ! grep -aqF 'Movement.dll' "$file"; then
+              echo "::error::$file does not contain the compiled C# code (Movement.dll)"
+              exit 1
+            fi
+          done
+          if ! unzip -l build/macos/Movement.zip | grep -q 'Movement\.dll$'; then
+            echo "::error::build/macos/Movement.zip does not contain the compiled C# code (Movement.dll)"
+            exit 1
+          fi
+
       - name: Publish release
         env:
           VERSION: ${{ inputs.version }}
@@ -171,22 +192,7 @@ jobs:
           tar -czf "$linux" -C build/linux Movement.x86_64
           cp build/macos/Movement.zip "$macos"
 
-          cat > build/notes.md <<'NOTES'
-          ## Download
-
-          | System | File |
-          | --- | --- |
-          | Windows | `…-windows-x86_64.exe`: run it. |
-          | Linux | `…-linux-x86_64.tar.gz`: unpack it and run `Movement.x86_64`. |
-          | macOS (Intel and Apple Silicon) | `…-macos-universal.zip`: unpack it and open the app. |
-
-          The macOS app is not signed by an Apple developer, so macOS blocks it the first time.
-          Right-click the app and choose **Open**, or run
-          `xattr -dr com.apple.quarantine <path to the app>` in Terminal.
-
-          NOTES
-
-          args=(--title "$VERSION" --target "$GITHUB_SHA" --notes-file build/notes.md --generate-notes)
+          args=(--title "$VERSION" --target "$GITHUB_SHA" --generate-notes)
           if [ "$PRERELEASE" = "true" ]; then
             args+=(--prerelease)
           fi
